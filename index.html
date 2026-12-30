@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6b1d2f">
+<title>حساب السكن</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="حساب السكن">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="phone">
+  <header class="topbar" id="topbar"></header>
+  <main class="view" id="view"></main>
+  <nav class="tabbar" id="tabbar"></nav>
+  <div id="install-slot"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sheet-backdrop" id="backdrop"></div>
+<script>
+/* بيانات المشروع من Supabase: Settings → API
+   url: Project URL  (https://xxxxx.supabase.co)
+   key: anon public أو publishable key — المفتاح ده مش سري */
+window.DORM_CONFIG = {
+  url: 'https://zfhqewekqwraqdjyyyfh.supabase.co',
+  key: 'sb_publishable_RrY-Hfv2OYjnUASFC5XFwQ_fTjrdGDK'
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+</body>
+</html>
