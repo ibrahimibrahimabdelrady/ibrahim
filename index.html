@@ -2178,9 +2178,10 @@ function logRowsHtml(list) {
   }).join('');
   const houseSum = round2(list.reduce(function (a, e) { return a + e.amount; }, 0));
   const mineSum = round2(list.reduce(function (a, e) { const p = shareAmounts(e)[meId]; return a + (p || 0); }, 0));
+  const filtered = logFilter.person !== 'all' || logFilter.q.trim() !== '';
   const foot = '<div class="logfoot">' +
-      '<div><span class="k">نصيبك في الفترة دي</span><b class="neg">' + money(mineSum) + '</b></div>' +
-      '<div><span class="k">إجمالي السكن في الفترة دي</span><b>' + money(houseSum) + '</b></div>' +
+      '<div><span class="k">' + (filtered ? 'نصيبك من اللي ظاهر' : 'نصيبك في الفترة دي') + '</span><b class="neg">' + money(mineSum) + '</b></div>' +
+      '<div><span class="k">' + (filtered ? 'إجمالي اللي ظاهر' : 'إجمالي السكن في الفترة دي') + '</span><b>' + money(houseSum) + '</b></div>' +
     '</div>' +
     '<p class="tiny muted center">' + list.length + (list.length === 1 ? ' مصروف' : ' مصاريف') + '</p>';
   return '<div class="card">' + rows + '</div>' + foot;
@@ -2312,11 +2313,22 @@ function viewSettle() {
   const u = me();
   const rows = computeBalances(hid());
   const st = settlements(hid());
+  const isBoss = siteOwner();
+  const mineOut = round2(st.filter(function (t) { return t.from === state.meId; })
+    .reduce(function (a, t) { return a + t.amount; }, 0));
+  const mineIn = round2(st.filter(function (t) { return t.to === state.meId; })
+    .reduce(function (a, t) { return a + t.amount; }, 0));
+  const mineCount = st.filter(function (t) { return t.from === state.meId || t.to === state.meId; }).length;
   const totalOut = round2(st.reduce(function (s, t) { return s + t.amount; }, 0));
+  const heroK = isBoss ? 'عشان الحساب يتقفل'
+    : mineOut > 0.005 ? 'عليك للسكن' : mineIn > 0.005 ? 'ليك عند السكن' : 'حسابك';
+  const heroV = isBoss ? money(totalOut)
+    : mineOut > 0.005 ? money(mineOut) : mineIn > 0.005 ? money(mineIn) : 'متصافي';
+  const heroN = isBoss ? st.length : mineCount;
 
   const hero = '<div class="card mhead"><div class="mh-main">' +
-      '<div class="mh-k">عشان الحساب يتقفل</div><div class="mh-v">' + money(totalOut) + '</div></div>' +
-      '<div class="mh-tags"><span class="chip">' + st.length + (st.length === 1 ? ' تحويل' : ' تحويلات') + '</span></div></div>';
+      '<div class="mh-k">' + heroK + '</div><div class="mh-v">' + heroV + '</div></div>' +
+      '<div class="mh-tags"><span class="chip">' + heroN + (heroN === 1 ? ' تحويل' : ' تحويلات') + '</span></div></div>';
 
   const vis = st.map(function (t, i) { return { t: t, i: i }; }).filter(function (x) {
     return siteOwner() || x.t.from === state.meId || x.t.to === state.meId;
@@ -2327,7 +2339,9 @@ function viewSettle() {
         const pc = pendingClaim(t.from, t.to);
         const act = pc
           ? '<span class="chip wait">مستني تأكيد</span>'
-          : '<button class="btn ghost sm" data-settle="' + x.i + '">تم السداد</button>';
+          : CLAIMS_ON
+            ? '<button class="btn ghost sm" data-settle="' + x.i + '">تم السداد</button>'
+            : '<span class="chip wait">محتاج تحديث القاعدة</span>';
         return '<div class="transfer"><span class="who"><b>' + esc(nameOf(t.from)) + '</b> يدفع لـ <b>' + esc(nameOf(t.to)) + '</b>' +
           '<div class="amt">' + money(t.amount) + '</div></span>' + act + '</div>';
       }).join('') +
@@ -3139,11 +3153,8 @@ function arErr(m) {
 
 async function requestSettlement(from, to, amount) {
   if (!CLAIMS_ON) {
-    if (from !== state.meId) { toast('السداد اللي دفعه غيرك لازم يسجله هو من حسابه'); return; }
-    return submitExpense({
-      payerId: from, amount: amount, cat: 'تسوية',
-      note: 'تسوية مع ' + nameOf(to), date: today(), shares: [to], kind: 'settlement'
-    });
+    toast('السداد بيتسجل من طلبات السداد — شغّل آخر نسخة من قاعدة البيانات');
+    return;
   }
   const res = await sb.rpc('request_payment', { p_house: hid(), p_to: to, p_amount: amount, p_note: '' });
   if (res.error) { toast(arErr(res.error.message)); render(); return; }
@@ -3230,7 +3241,7 @@ function viewMembers() {
   const monthLabel = MONTHS[(+mk.slice(5, 7)) - 1] + ' ' + mk.slice(0, 4);
 
   const head = '<div class="card mhead">' +
-      '<div class="mh-main"><div class="mh-k">إجمالي مصاريف السكن · ' + monthLabel + '</div>' +
+      '<div class="mh-main"><div class="mh-k">مصاريف الشهر ده · ' + monthLabel + '</div>' +
       '<div class="mh-v">' + money(monthTotal) + '</div></div>' +
       '<div class="mh-tags">' +
         '<span class="chip">' + monthEx.length + (monthEx.length === 1 ? ' مصروف' : ' مصاريف') + '</span>' +
