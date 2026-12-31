@@ -80,6 +80,15 @@ body{
 .btn.link:hover{color:var(--burgundy)}
 
  
+ 
+.support-row{background:none;border:0;width:100%;cursor:pointer;font-family:inherit;text-align:start;
+  justify-content:flex-start}
+.support-row .badge{margin-inline-start:auto;background:var(--wine);color:#fff;min-width:20px;height:20px;
+  border-radius:10px;display:grid;place-items:center;font-size:11px;font-weight:800;font-style:normal;padding:0 5px}
+.chatrow .cav.letter{background:#f7efe9;color:var(--burgundy);font-weight:800;font-size:16px}
+.supnote{align-self:center;max-width:92%;text-align:center;background:#fbf6f1;border:1px dashed #e6d8c8;
+  color:var(--muted);font-size:11.5px;font-weight:600;padding:6px 12px;border-radius:20px;line-height:1.6}
+
 .tabbar .side-support{display:none}
 .support-row{display:flex;align-items:center;gap:10px;padding:10px 2px;font-size:14.5px;font-weight:600;
   color:var(--burgundy);text-decoration:none;border-radius:10px}
@@ -421,9 +430,10 @@ input:focus,select:focus{outline:none;border-color:var(--burgundy);box-shadow:0 
 .chatday{display:flex;justify-content:center;margin:8px 0 2px}
 .chatday span{background:#f1e9e1;color:var(--muted);font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:20px}
 .bub{max-width:82%;padding:8px 11px 6px;border-radius:14px;word-break:break-word;box-shadow:0 1px 1px rgba(36,26,29,.05)}
-.bub.them{align-self:flex-start;background:#fff;border:1px solid var(--line);border-start-start-radius:5px}
-.bub.me{align-self:flex-end;background:var(--burgundy);color:#fff;border-start-end-radius:5px}
-.bub .bwho{font-size:12px;font-weight:700;color:var(--burgundy);margin-bottom:2px}
+.bub.them{align-self:flex-end;background:#fff;border:1px solid var(--line);border-start-end-radius:5px}
+.bub.me{align-self:flex-start;background:var(--burgundy);color:#fff;border-start-start-radius:5px}
+.bub .bwho{font-size:11.5px;font-weight:800;color:var(--burgundy);margin-bottom:3px;opacity:.9}
+.bub.me .bwho{color:#fff;opacity:.92}
 .bub .btxt{font-size:14.5px;line-height:1.55;white-space:pre-wrap}
 .bub .bmeta{font-size:10.5px;margin-top:3px;text-align:end;font-variant-numeric:tabular-nums}
 .bub.them .bmeta{color:var(--muted)}
@@ -441,7 +451,9 @@ input:focus,select:focus{outline:none;border-color:var(--burgundy);box-shadow:0 
 @media (min-width: 920px) {
   .phone.in-chat .tabbar { display: flex; }
   .view.r-chats { max-width: 680px; justify-self: center; width: 100%; }
+  .view.r-support { max-width: 680px; justify-self: center; width: 100%; }
   .view.r-chat { max-width: 820px; justify-self: center; width: 100%; padding-bottom: 0; }
+  .view.r-supchat { max-width: 820px; justify-self: center; width: 100%; padding-bottom: 0; }
   .bub { max-width: 62%; }
   .composer { padding: 12px 0 16px; margin: 0; background: transparent; border-top: 0; backdrop-filter: none; }
   .composer input { background: #fff; }
@@ -460,6 +472,9 @@ input:focus,select:focus{outline:none;border-color:var(--burgundy);box-shadow:0 
 @media (max-width: 919px) {
   .view.r-chat { display: flex; flex-direction: column; min-height: calc(100dvh - 66px); }
   .chatwrap { flex: 1 1 auto; }
+  .phone.in-chat .view.r-support, .phone.in-chat .view.r-supchat { display: flex; flex-direction: column;
+    min-height: calc(100dvh - 66px); }
+  .phone.in-chat .view.r-support .chatwrap, .phone.in-chat .view.r-supchat .chatwrap { flex: 1 1 auto; }
 }
 
  
@@ -826,7 +841,8 @@ const SVG = {
 const STORE_KEY = 'sakan_v2';
 function emptyState() {
   return { meId: null, profile: null, houses: [], members: [], memberships: [],
-           expenses: [], invites: [], sentInvites: [], claims: [], notices: [], acks: [], viewHouseId: null };
+           expenses: [], invites: [], sentInvites: [], claims: [], notices: [], acks: [],
+           support: [], viewHouseId: null };
 }
 let state = emptyState();
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2 })); } catch (e) {} }
@@ -866,11 +882,12 @@ function normPhone(p) {
 }
 
 let route = 'auth';
-let ui = { step: 1, payerId: null, amount: '', cat: 'كهرباء', note: '', shares: [], touchedShares: false, authMode: 'login', chatDraft: '' };
+let ui = { step: 1, payerId: null, amount: '', cat: 'كهرباء', note: '', shares: [], touchedShares: false,
+           authMode: 'login', chatDraft: '', supportWith: null, supDraft: '' };
 
  
 const KNOWN_ROUTES = ['home', 'history', 'settle', 'members', 'owner', 'account', 'online',
-                      'chat', 'chats', 'add', 'newhouse', 'nohouse', 'auth', 'blocked'];
+                      'chat', 'chats', 'support', 'supchat', 'add', 'newhouse', 'nohouse', 'auth', 'blocked'];
 function hashNow() { return (location.hash || '').replace('#', ''); }
 function urlFor(r) { return location.pathname + location.search + '#' + r; }
 function depthNow() {
@@ -905,6 +922,9 @@ function go(r, mode) {
   if (r === 'chat' || r === 'chats') {
     refreshMessages().then(function (ok) { if (ok) render(); }).catch(function () {});
   }
+  if (r === 'support' || r === 'supchat') {
+    refreshSupport().then(function (ok) { if (ok) render(); }).catch(function () {});
+  }
 }
 function goBack(fallback) {
   if (depthNow() > 1) { try { history.back(); return; } catch (e) {} }
@@ -932,6 +952,9 @@ window.addEventListener('popstate', function (e) {
     if (route === 'chat' || route === 'chats') {
       refreshMessages().then(function (ok) { if (ok) render(); }).catch(function () {});
     }
+    if (route === 'support' || route === 'supchat') {
+      refreshSupport().then(function (ok) { if (ok) render(); }).catch(function () {});
+    }
   }
 });
 
@@ -941,7 +964,9 @@ function render() {
   const top = document.getElementById('topbar');
   const shell = document.querySelector('.phone');
   stopMsgTimer();
-  if (shell) { shell.classList.toggle('bare', !state.meId); shell.classList.toggle('in-chat', route === 'chat'); shell.classList.toggle('in-add', route === 'add'); }
+  if (shell) { shell.classList.toggle('bare', !state.meId);
+    shell.classList.toggle('in-chat', route === 'chat' || route === 'supchat' || (route === 'support' && !siteOwner()));
+    shell.classList.toggle('in-add', route === 'add'); }
 
   if (blockedInfo) {
     top.innerHTML = ''; bar.innerHTML = '';
@@ -956,13 +981,13 @@ function render() {
     return;
   }
   if (route === 'nohouse' || !currentHouse()) {
-    if (route !== 'newhouse' && route !== 'account') route = 'nohouse';
-    top.innerHTML = '<div class="row"><div><h1>' + (route === 'account' ? 'حسابي' : route === 'newhouse' ? 'سكن جديد' : 'حساب السكن') + '</h1></div>' +
+    if (route !== 'newhouse' && route !== 'account' && route !== 'support') route = 'nohouse';
+    top.innerHTML = '<div class="row"><div><h1>' + (route === 'account' ? 'حسابي' : route === 'newhouse' ? 'سكن جديد' : route === 'support' ? 'الدعم' : 'حساب السكن') + '</h1></div>' +
       '<button class="btn quiet sm" data-logout>خروج</button></div>';
     bar.innerHTML = tabbar();
     wireTabs();
     v.className = 'view r-' + route;
-    v.innerHTML = route === 'account' ? viewAccount() : route === 'newhouse' ? viewNewHouse() : viewNoHouse();
+    v.innerHTML = route === 'account' ? viewAccount() : route === 'newhouse' ? viewNewHouse() : route === 'support' ? viewSupport() : viewNoHouse();
     paintNotice();
     wireNoHouse(); wireCommon(); renderInstall();
     return;
@@ -982,6 +1007,8 @@ function render() {
   if (route === 'home') v.innerHTML = viewHome();
   else if (route === 'chats') v.innerHTML = viewChats();
   else if (route === 'chat') v.innerHTML = viewChat();
+  else if (route === 'support') v.innerHTML = viewSupport();
+  else if (route === 'supchat') v.innerHTML = viewSupChat();
   else if (route === 'history') {
     newLogIds = unreadExpenses(hid()).map(function (e) { return e.id; });
     v.innerHTML = viewHistory();
@@ -1000,7 +1027,9 @@ function render() {
   renderInstall();
   if (route === 'history') markLogSeen(hid());   
   if (route === 'chat') { markMsgsSeen(hid()); scrollChatBottom(); }
-  if (route === 'chats' || route === 'chat') startMsgTimer();
+  if (route === 'supchat') { markSupSeen(ui.supportWith); scrollChatBottom(); }
+  else if (route === 'support' && !siteOwner()) { markSupSeen(state.meId); scrollChatBottom(); }
+  if (route === 'chats' || route === 'chat' || route === 'support' || route === 'supchat') startMsgTimer();
   if (route === 'online') startOnlineTimer(); else stopOnlineTimer();
   paintFab();
 }
@@ -1021,6 +1050,16 @@ function topFor(r) {
     return '<div class="row"><button class="iconbtn" data-back="chats" aria-label="رجوع">' + ICON.back + '</button>' +
       '<div class="grow"><h1>تواصل مع التيم</h1><div class="sub">' + esc(h.name) + (n ? ' · ' + n + ' أعضاء' : '') + '</div></div>' + wipe + '</div>';
   }
+  if (r === 'support') {
+    if (siteOwner()) {
+      return '<div class="row"><button class="iconbtn" data-back="' + (currentHouse() ? 'owner' : 'home') + '" aria-label="رجوع">' + ICON.back + '</button>' +
+        '<h1 class="grow">الدعم</h1></div>';
+    }
+    return '<div class="row"><button class="iconbtn" data-back="account" aria-label="رجوع">' + ICON.back + '</button>' +
+      '<div class="grow"><h1>الدعم</h1><div class="sub">إدارة التطبيق</div></div></div>';
+  }
+  if (r === 'supchat') return '<div class="row"><button class="iconbtn" data-back="support" aria-label="رجوع">' + ICON.back + '</button>' +
+    '<h1 class="grow">' + esc(supName(ui.supportWith)) + '</h1></div>';
   if (r === 'history') return '<h1>السجل</h1>';
   if (r === 'settle') return '<h1>التسوية</h1>';
   if (r === 'members') {
@@ -1096,10 +1135,11 @@ let blockTimer = null;
  
 let reloadTimer = null, reloading = false, reloadPending = false;
 
-const SUPPORT_URL = 'https://wa.me/201015482545';
 function supportLink(cls) {
-  return '<a class="' + cls + '" href="' + SUPPORT_URL + '" target="_blank" rel="noopener">' +
-    ICON.support + '<span>تواصل مع الدعم</span></a>';
+  const n = supBadgeCount();
+  return '<button class="' + cls + '" data-go="support">' +
+    ICON.support + '<span>تواصل مع الدعم</span>' +
+    (n > 0 ? '<i class="badge">' + (n > 9 ? '9+' : n) + '</i>' : '') + '</button>';
 }
 
 function brandHtml() {
@@ -1167,7 +1207,8 @@ let fabOpen = false;
 function fabItems() {
   let un = 0;
   try { un = unreadMessages(hid()).length; } catch (e) { un = 0; }
-  const items = [{ r: 'chats', ic: ICON.chat, lb: 'التواصل', badge: un }];
+  const items = [{ r: 'chats', ic: ICON.chat, lb: 'التواصل', badge: un },
+                 { r: 'support', ic: ICON.support, lb: 'الدعم', badge: supBadgeCount() }];
   if (canInviteHere() || houseNoSupervisor()) items.push({ r: 'members', ic: ICON.people, lb: 'الأعضاء', badge: 0 });
   if (siteOwner()) items.push({ r: 'online', ic: ICON.pulse, lb: 'مين معاه التطبيق', badge: 0 });
   if (siteOwner()) items.push({ r: 'owner', ic: ICON.crown, lb: 'السكنات', badge: 0 });
@@ -1545,7 +1586,7 @@ function viewChat() {
     const meta = st === 'sending' ? 'بيتبعت…' : st === 'failed' ? 'مش اتبعتت · دوس تبعتها تاني' : msgClock(m.createdAt);
     html += '<div class="' + cls + '"' + (st === 'failed' ? ' data-retry="' + esc(m.body) + '"' : '') + '>' +
       (siteOwner() ? '<button class="bdel" data-delmsg="' + m.id + '" aria-label="امسح الرسالة">' + ICON.close + '</button>' : '') +
-      (mine ? '' : '<div class="bwho">' + esc(msgName(m.senderId)) + '</div>') +
+      '<div class="bwho">' + (mine ? 'انت' : esc(msgName(m.senderId))) + '</div>' +
       '<div class="btxt">' + esc(m.body) + '</div>' +
       '<div class="bmeta">' + meta + '</div></div>';
   });
@@ -1659,6 +1700,202 @@ async function sendMessage(body, tempId) {
 }
 
  
+
+ 
+let SUPPORT_ON = false;
+let SUP_ERR = '';
+let supSeq = 0;
+
+function supName(pid) {
+  const n = nameOf(pid);
+  return n && n !== '؟' ? n : 'مستخدم';
+}
+function supAll() {
+  return (state.support || []).slice().sort(function (a, b) { return stampMs(a) - stampMs(b); });
+}
+function supFor(pid) {
+  return supAll().filter(function (m) { return m.profileId === pid; });
+}
+function supSeenKey(pid) { return 'sakan_sup_seen_' + pid; }
+function supSeenMs(pid) {
+  try { const v = localStorage.getItem(supSeenKey(pid)); return v ? Number(v) || 0 : 0; } catch (e) { return 0; }
+}
+function supIncoming(pid) {
+  const owner = siteOwner();
+  return supFor(pid).filter(function (m) { return owner ? !m.fromAdmin : m.fromAdmin; });
+}
+function supUnread(pid) {
+  if (!SUPPORT_ON || !pid) return [];
+  const list = supIncoming(pid);
+  if (!list.length) return [];
+  const seen = supSeenMs(pid);
+  if (!seen) { markSupSeen(pid); return []; }
+  return list.filter(function (m) { return stampMs(m) > seen; });
+}
+function markSupSeen(pid) {
+  if (!pid) return;
+  let newest = supSeenMs(pid);
+  supIncoming(pid).forEach(function (m) { const t = stampMs(m); if (t > newest) newest = t; });
+  if (!newest) newest = Date.now();
+  try { localStorage.setItem(supSeenKey(pid), String(newest)); } catch (e) {}
+}
+function supThreads() {
+  const map = {};
+  supAll().forEach(function (m) {
+    if (!map[m.profileId]) map[m.profileId] = { id: m.profileId, list: [] };
+    map[m.profileId].list.push(m);
+  });
+  return Object.keys(map).map(function (k) { return map[k]; })
+    .sort(function (a, b) { return stampMs(b.list[b.list.length - 1]) - stampMs(a.list[a.list.length - 1]); });
+}
+function supBadgeCount() {
+  if (!SUPPORT_ON || !state.meId) return 0;
+  if (!siteOwner()) return supUnread(state.meId).length;
+  let n = 0;
+  supThreads().forEach(function (t) { n += supUnread(t.id).length; });
+  return n;
+}
+
+async function refreshSupport() {
+  if (!state.meId || !sb) return false;
+  const res = await sb.from('support_messages').select('id, profile_id, body, from_admin, created_at')
+    .order('created_at', { ascending: false }).limit(400);
+  if (res.error) { SUPPORT_ON = false; SUP_ERR = String(res.error.message || res.error); return false; }
+  SUPPORT_ON = true;
+  state.support = (res.data || []).map(function (m) {
+    return { id: m.id, profileId: m.profile_id, body: m.body, fromAdmin: !!m.from_admin, createdAt: m.created_at };
+  });
+  return true;
+}
+
+function supBubble(m, mine) {
+  const st = m.state || '';
+  const cls = 'bub ' + (mine ? 'me' : 'them') + (st === 'sending' ? ' sending' : st === 'failed' ? ' failed' : '');
+  const meta = st === 'sending' ? 'بيتبعت…' : st === 'failed' ? 'مش اتبعتت · دوس تبعتها تاني' : msgClock(m.createdAt);
+  const who = m.fromAdmin ? 'الإدارة' : (mine ? 'انت' : esc(supName(m.profileId)));
+  return '<div class="' + cls + '"' + (st === 'failed' ? ' data-sup-retry="' + esc(m.body) + '"' : '') + '>' +
+    '<div class="bwho">' + who + '</div>' +
+    '<div class="btxt">' + esc(m.body) + '</div>' +
+    '<div class="bmeta">' + meta + '</div></div>';
+}
+
+function supThreadHtml(pid, mineIsAdmin) {
+  const list = supFor(pid);
+  if (!list.length) {
+    return mineIsAdmin ? '<div class="empty center">مفيش رسايل في المحادثة دي لسه.</div>'
+      : '<div class="empty center">اكتب لنا أي مشكلة أو سؤال، وإحنا هنرد عليك هنا.</div>';
+  }
+  let html = '';
+  let lastDay = '';
+  list.forEach(function (m) {
+    const k = dayKey(m.createdAt);
+    if (k !== lastDay) { html += '<div class="chatday"><span>' + dayLabel(m.createdAt) + '</span></div>'; lastDay = k; }
+    html += supBubble(m, mineIsAdmin ? m.fromAdmin : !m.fromAdmin);
+  });
+  return html;
+}
+
+function supComposer(pid) {
+  return '<div class="composer"><input id="sup-text" type="text" maxlength="1000" placeholder="اكتب رسالتك" autocomplete="off" value="' +
+    esc(ui.supDraft || '') + '"><button class="sendbtn" id="sup-send" aria-label="ابعت">' + ICON.send + '</button></div>';
+}
+
+function viewSupport() {
+  if (!SUPPORT_ON) return errCard('الدعم مش شغال', SUP_ERR);
+  if (siteOwner()) {
+    const ts = supThreads();
+    if (!ts.length) return '<div class="empty center">مفيش رسايل دعم لسه.</div>';
+    return '<div class="chatlist">' + ts.map(function (t) {
+      const last = t.list[t.list.length - 1];
+      const un = supUnread(t.id).length;
+      const nm = supName(t.id);
+      return '<button class="chatrow' + (un ? ' unread' : '') + '" data-sup-open="' + t.id + '">' +
+        '<span class="cav letter">' + esc(nm.charAt(0)) + '</span>' +
+        '<span class="cmain"><span class="cname">' + esc(nm) + '</span>' +
+        '<span class="cprev">' + (last.fromAdmin ? 'انت: ' : '') + esc(last.body) + '</span></span>' +
+        '<span class="cmeta"><span class="ctime">' + msgClock(last.createdAt) + '</span>' +
+        (un ? '<i class="dot">' + (un > 9 ? '9+' : un) + '</i>' : '') + '</span></button>';
+    }).join('') + '</div>';
+  }
+  return '<div class="chatwrap"><div class="supnote">الرسايل هنا مش بتتمسح ومش بتتعدّل بعد ما تتبعت</div>' +
+    supThreadHtml(state.meId, false) + '</div>' + supComposer(state.meId);
+}
+
+function viewSupChat() {
+  if (!siteOwner()) return viewSupport();
+  if (!SUPPORT_ON) return errCard('الدعم مش شغال', SUP_ERR);
+  const pid = ui.supportWith;
+  if (!pid) return viewSupport();
+  return '<div class="chatwrap">' + supThreadHtml(pid, true) + '</div>' + supComposer(pid);
+}
+
+function supPush(body, pid, fromAdmin) {
+  const m = { id: 'tmp-sup-' + (++supSeq), profileId: pid, body: body, fromAdmin: fromAdmin,
+              createdAt: new Date().toISOString(), state: 'sending' };
+  state.support = (state.support || []).concat([m]);
+  render(); scrollChatBottom();
+  return m;
+}
+
+async function sendSupport(pid, fromAdmin, body, tempId) {
+  const res = await sb.from('support_messages').insert({ profile_id: pid, body: body, from_admin: fromAdmin });
+  if (res.error) {
+    SUP_ERR = String(res.error.message || res.error);
+    state.support = (state.support || []).map(function (m) {
+      return m.id === tempId ? Object.assign({}, m, { state: 'failed' }) : m;
+    });
+    render();
+    return false;
+  }
+  await refreshSupport();
+  render(); scrollChatBottom();
+  return true;
+}
+
+function wireSupport() {
+  document.querySelectorAll('[data-sup-open]').forEach(function (b) {
+    b.onclick = function () {
+      ui.supportWith = b.getAttribute('data-sup-open');
+      ui.supDraft = '';
+      go('supchat');
+    };
+  });
+  const btn = document.getElementById('sup-send');
+  const inp = document.getElementById('sup-text');
+  if (btn && inp) {
+    inp.oninput = function () { ui.supDraft = inp.value; };
+    const send = async function () {
+      const body = (inp.value || '').trim();
+      if (!body) { toast('اكتب الرسالة الأول'); return; }
+      const pid = siteOwner() ? ui.supportWith : state.meId;
+      if (!pid) return;
+      const fromAdmin = siteOwner();
+      inp.value = '';
+      ui.supDraft = '';
+      const tmp = supPush(body, pid, fromAdmin);
+      btn.disabled = true;
+      const ok = await sendSupport(pid, fromAdmin, body, tmp.id);
+      btn.disabled = false;
+      const again = document.getElementById('sup-text');
+      if (again) again.focus();
+      if (!ok) toast('الرسالة مابعتتش — دوس عليها تبعتها تاني');
+    };
+    btn.onclick = send;
+    inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); send(); } };
+  }
+  document.querySelectorAll('.bub[data-sup-retry]').forEach(function (b) {
+    b.onclick = async function () {
+      const body = b.getAttribute('data-sup-retry');
+      const pid = siteOwner() ? ui.supportWith : state.meId;
+      if (!pid) return;
+      state.support = (state.support || []).filter(function (m) { return !(m.state === 'failed' && m.body === body); });
+      const tmp = supPush(body, pid, siteOwner());
+      const ok = await sendSupport(pid, siteOwner(), body, tmp.id);
+      if (!ok) toast('لسه مش راضي يبعت — جرّب تاني');
+    };
+  });
+}
+
 const LIVE_TABLES = ['houses', 'house_members', 'expenses', 'expense_shares', 'invitations',
                      'payment_claims', 'owner_notices', 'owner_notice_acks'];
 
@@ -1684,6 +1921,16 @@ function startRealtime() {
         createdAt: row.created_at, senderName: msgName(row.sender_id)
       }]);
       if (route === 'chat') { markMsgsSeen(hid()); render(); scrollChatBottom(); }
+      else render();
+    });
+    ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_messages' }, function (p) {
+      const row = p && p.new;
+      if (!row || !row.profile_id) return;
+      if ((state.support || []).some(function (m) { return m.id === row.id; })) return;
+      state.support = (state.support || []).concat([{
+        id: row.id, profileId: row.profile_id, body: row.body, fromAdmin: !!row.from_admin, createdAt: row.created_at
+      }]);
+      if (route === 'support' || route === 'supchat') { if (!siteOwner()) markSupSeen(state.meId); render(); scrollChatBottom(); }
       else render();
     });
     msgChannel = ch;
@@ -1790,7 +2037,13 @@ function stopMsgTimer() { if (msgTimer) { clearInterval(msgTimer); msgTimer = nu
 function startMsgTimer() {
   stopMsgTimer();
   msgTimer = setInterval(async function () {
-    if (route !== 'chats' && route !== 'chat') { stopMsgTimer(); return; }
+    if (route !== 'chats' && route !== 'chat' && route !== 'support' && route !== 'supchat') { stopMsgTimer(); return; }
+    if (route === 'support' || route === 'supchat') {
+      const b = (state.support || []).length;
+      const ok = await refreshSupport();
+      if (ok && (state.support || []).length !== b) { render(); if (route === 'supchat') scrollChatBottom(); }
+      return;
+    }
     const atBottom = (window.innerHeight + window.scrollY) >= (document.body.scrollHeight - 90);
     const before = (state.messages || []).filter(function (m) { return m.houseId === hid(); }).length;
     const ok = await refreshMessages();
@@ -1803,6 +2056,10 @@ function startMsgTimer() {
 }
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState !== 'visible') return;
+  if (route === 'support' || route === 'supchat') {
+    refreshSupport().then(function (ok) { if (ok) render(); });
+    return;
+  }
   if (route !== 'chats' && route !== 'chat') return;
   refreshMessages().then(function (ok) { if (ok) render(); });
 });
@@ -2439,6 +2696,7 @@ function wireCommon() {
   wireInvites();
   wireLog();
   wireChat();
+  wireSupport();
   const bl = document.getElementById('bl-go');
   if (bl) bl.onclick = async function () {
     const ph = normPhone(document.getElementById('bl-phone').value);
@@ -2763,6 +3021,12 @@ async function loadLive() {
   MESSAGES_ON = !mres.error;
   MSG_ERR = mres.error ? String(mres.error.message || mres.error) : '';
   if (!mres.error) msgs = mres.data || [];
+  let supMsgs = [];
+  const sres = await sb.from('support_messages').select('id, profile_id, body, from_admin, created_at')
+    .order('created_at', { ascending: false }).limit(400);
+  SUPPORT_ON = !sres.error;
+  SUP_ERR = sres.error ? String(sres.error.message || sres.error) : '';
+  if (!sres.error) supMsgs = sres.data || [];
   let claims = [];
   const cres = await sb.from('payment_claims')
     .select('id, house_id, from_profile, to_profile, amount, status, note, created_at, expense_id')
@@ -2835,6 +3099,9 @@ async function loadLive() {
     messages: msgs.map(function (m) {
       return { id: m.id, houseId: m.house_id, senderId: m.sender_id, body: m.body, createdAt: m.created_at,
                senderName: nameOfId[m.sender_id] || 'عضو' };
+    }),
+    support: supMsgs.map(function (m) {
+      return { id: m.id, profileId: m.profile_id, body: m.body, fromAdmin: !!m.from_admin, createdAt: m.created_at };
     }),
     viewHouseId: keepHouse && hs.some(function (h) { return h.id === keepHouse; }) ? keepHouse : null
   };
