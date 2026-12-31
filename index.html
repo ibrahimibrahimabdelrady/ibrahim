@@ -151,6 +151,7 @@ body{
 .exp.isnew{background:#fdf8ec;border-radius:10px;margin-inline:-6px;padding-inline:6px}
 .member:last-child{border-bottom:0;padding-bottom:0}
 .member:first-child{padding-top:0}
+.avatar svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .avatar{width:36px;height:36px;border-radius:10px;background:#f6efe6;color:var(--burgundy);
   display:grid;place-items:center;font-weight:700;font-size:14px;flex:0 0 36px;border:1px solid #efe4d6}
 .member .name{flex:1;min-width:0}
@@ -206,6 +207,7 @@ input:focus,select:focus{outline:none;border-color:var(--burgundy);box-shadow:0 
 .login-hero{text-align:center;padding:4px 10px 12px}
 .login-hero .logo{width:58px;height:58px;border-radius:14px;background:var(--burgundy);color:var(--gold-soft);display:grid;place-items:center;
   font-size:28px;margin:0 auto 12px;box-shadow:0 8px 20px rgba(107,29,47,.25);border:1px solid rgba(201,162,39,.45)}
+.login-hero .logo svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .login-hero h1{font-size:22px;margin:0 0 4px;color:var(--burgundy);letter-spacing:-.2px}
 .login-hero p{margin:0;color:var(--muted);font-size:13px}
 .login-user{display:flex;align-items:center;gap:11px;padding:8px 11px;border:1.5px solid var(--line);border-radius:10px;background:#fff;
@@ -253,6 +255,16 @@ input:focus,select:focus{outline:none;border-color:var(--burgundy);box-shadow:0 
 .seg button.on{background:#fff;color:var(--burgundy);font-weight:600;box-shadow:0 1px 3px rgba(80,30,45,.12)}
 
  
+.tabbar .brand,.tabbar .srow{display:none}
+.dsub{display:none}
+.phone.in-add .tabbar{display:none}
+ 
+@media (max-width:919px){
+  .phone{padding-bottom:calc(172px + env(safe-area-inset-bottom))}
+  .phone.in-chat,.phone.in-add{padding-bottom:0}
+}
+
+ 
 @media (min-width: 920px) {
   body { background: #f1ebe5; }
   .phone {
@@ -267,7 +279,7 @@ input:focus,select:focus{outline:none;border-color:var(--burgundy);box-shadow:0 
     grid-template-areas: "side top" "side view" "side slot";
     background: var(--bg);
   }
-  .topbar { grid-area: top; padding: 22px 30px 14px; }
+  .topbar { grid-area: top; padding: 22px 34px 14px; }
   .topbar h1 { font-size: 22px; }
   .topbar .sub { font-size: 13px; }
   .view { grid-area: view; padding: 22px 34px 44px; max-width: none; }
@@ -278,49 +290,63 @@ input:focus,select:focus{outline:none;border-color:var(--burgundy);box-shadow:0 
   .phone.bare { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "view" "slot"; }
   .installbar { position: static; max-width: 560px; margin: 0; }
 
+   
   .tabbar {
     grid-area: side;
-    position: static;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100vh;
+    overflow-y: auto;
     max-width: none;
     margin: 0;
     flex-direction: column;
     align-items: stretch;
     gap: 4px;
-    padding: 22px 14px;
+    padding: 20px 16px;
     border-top: 0;
-    border-inline-start: 1px solid var(--line);
-    background: #fff;
+    border-inline-start: 1px solid rgba(201,162,39,.22);
+    background: rgba(253,247,238,.90);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
   }
-  .tabbar button {
-    flex: 0 0 auto;
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: 12px;
-    padding: 12px 14px;
-    border-radius: 10px;
-    font-size: 14px;
-    color: #6b6064;
-  }
-  .tabbar button.on { background: #f7efe9; color: var(--burgundy); }
-  .tabbar .add { padding-top: 0; }
-  .tabbar .add::after { content: 'إضافة'; font-size: 14px; font-weight: 700; color: var(--burgundy); }
-  .tabbar .add .circle { margin-top: 0; width: 34px; height: 34px; border: 0; box-shadow: none; }
-  .tabbar .add .circle svg { width: 20px; height: 20px; }
-  .tabbar .side-support {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: auto;
-    padding: 12px 14px;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 600;
-    color: #6b6064;
-    text-decoration: none;
-  }
-  .tabbar .side-support svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  .tabbar .side-support:hover { background: #f7efe9; color: var(--burgundy); }
-  .dot { top: 8px; inset-inline-end: 10px; }
+  .tabbar .m-only { display: none; }
+  .view.r-home > .card.claims, .view.r-owner > .card.claims { grid-column: 1 / -1; }
+  .view.r-owner > .card.wide { grid-column: 1 / -1; }
+  #fabwrap { display: none !important; }
+  .tabbar .brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px 16px;
+    border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+  .tabbar .brand .logo { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 12px; display: grid;
+    place-items: center; color: #fff;
+    background: linear-gradient(155deg, var(--burgundy), var(--burgundy-2));
+    box-shadow: 0 6px 14px rgba(82,21,35,.25); }
+  .tabbar .brand .logo svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.9;
+    stroke-linecap: round; stroke-linejoin: round; }
+  .tabbar .brand b { display: block; font-size: 15px; color: var(--burgundy); }
+  .tabbar .brand i { display: block; font-style: normal; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .tabbar .srow { display: flex; flex-direction: row; justify-content: flex-start; align-items: center;
+    gap: 12px; width: 100%; height: 44px; padding: 0 12px;
+    border: 0; border-radius: 10px; background: none; cursor: pointer; font: inherit; font-size: 14px;
+    font-weight: 600; color: #6b6064; text-align: right; flex: 0 0 auto; }
+  .tabbar .srow:hover { background: #faf5f0; }
+  .tabbar .srow.on { background: rgba(107,29,47,.08); color: var(--burgundy); box-shadow: inset -3px 0 0 var(--gold); }
+  .tabbar .srow .ico { flex: 0 0 26px; width: 26px; height: 26px; display: grid; place-items: center; color: currentColor; }
+  .tabbar .srow .ico svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round; }
+  .tabbar .srow .ico.gold { background: var(--gold); border-radius: 50%; color: var(--burgundy); }
+  .tabbar .srow .ico.gold svg { width: 17px; height: 17px; stroke-width: 2.4; }
+  .tabbar .srow .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
+  .tabbar .srow .badge { background: var(--wine); color: #fff; min-width: 19px; height: 19px; border-radius: 10px;
+    font-size: 11px; font-weight: 800; display: grid; place-items: center; font-style: normal; padding: 0 5px;
+    margin-inline-start: auto; }
+  .tabbar .srow.addrow { color: var(--burgundy); }
+  .tabbar .srow.support { margin-top: auto; border-top: 1px solid var(--line); border-radius: 0; height: 50px;
+    color: #6b6064; text-decoration: none; }
+  .tabbar .srow.support span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabbar .srow.support svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.7;
+    stroke-linecap: round; stroke-linejoin: round; flex: 0 0 22px; }
+  .tabbar .srow.support:hover { background: rgba(107,29,47,.08); color: var(--burgundy); }
+  .dsub { display: block; }
 
    
   .view.r-home, .view.r-owner {
@@ -354,7 +380,8 @@ input:focus,select:focus{outline:none;border-color:var(--burgundy);box-shadow:0 
   .view.r-auth { padding-top: 44px; max-width: 470px; justify-self: center; width: 100%; }
   .view.r-auth .login-hero { text-align: center; }
   .view.r-auth .card h2 { display: none; }
-  .login-hero .logo { width: 66px; height: 66px; font-size: 32px; }
+  .login-hero .logo { width: 66px; height: 66px; }
+  .login-hero .logo svg { width: 34px; height: 34px; }
   .login-hero h1 { font-size: 26px; }
   .toast { bottom: 34px; }
 }
@@ -532,6 +559,19 @@ body{
 .payrow .money{font-size:14px;color:var(--wine)}
 
  
+.nlist .nrow{padding:11px 0;border-bottom:1px solid rgba(107,29,47,.10)}
+.nlist .nrow:last-child{border-bottom:0;padding-bottom:0}
+.nlist .nrow:first-child{padding-top:0}
+.nlist .ntxt{font-size:14px;line-height:1.55;word-break:break-word}
+.nlist .nmeta{font-size:11.5px;color:var(--muted);margin-top:3px}
+.nlist .nwho{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.nlist .ack{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;
+  border-radius:8px;padding:4px 8px;font-variant-numeric:tabular-nums}
+.nlist .ack svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.nlist .ack.yes{background:rgba(201,162,39,.20);color:var(--gold-text)}
+.nlist .ack.no{background:rgba(107,29,47,.07);color:#8b8184}
+
+ 
 .noticebar{display:flex;align-items:center;gap:10px;background:linear-gradient(155deg,var(--burgundy) 0%,var(--burgundy-2) 100%);
   color:#fff;border-radius:12px;padding:11px 12px;margin-bottom:10px;box-shadow:0 10px 24px rgba(82,21,35,.28)}
 .noticebar .ntxt{flex:1;font-size:13.5px;line-height:1.5;word-break:break-word}
@@ -539,6 +579,7 @@ body{
 
  
 .bub{position:relative}
+.bub .bdel svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round}
 .bub .bdel{position:absolute;top:-7px;inset-inline-end:-7px;width:22px;height:22px;border-radius:50%;
   border:0;background:var(--burgundy-2);color:#fff;font:600 12px/1 system-ui,sans-serif;
   display:grid;place-items:center;box-shadow:0 2px 6px rgba(36,26,29,.22);padding:0;cursor:pointer}
@@ -548,6 +589,7 @@ body{
 .iconbtn.danger:hover{background:#fbe6ea}
 
  
+.exp .xdel svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
 .exp .xdel{flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:1px solid #e3c3ca;background:#fdf2f4;
   color:var(--wine);font:600 13px/1 system-ui,sans-serif;display:grid;place-items:center;padding:0;cursor:pointer;align-self:center}
 .exp .xdel:hover{background:#fbe6ea}
@@ -559,14 +601,16 @@ body{
  
 .topbar .acts{display:flex;align-items:center;gap:8px}
 .topbar .acts .iconbtn{background:#fff}
-.tabbar button .dot{position:absolute;top:2px;inset-inline-end:calc(50% - 18px);background:var(--wine);color:#fff;
-  min-width:17px;height:17px;border-radius:9px;font-size:10px;display:grid;place-items:center;font-weight:700;padding:0 4px}
  
-.tabbar button{height:56px;justify-content:center;gap:4px;padding:6px 2px}
-.tabbar button span{font-size:10.5px}
-.tabbar .add{margin-top:-20px}
-.tabbar .add .circle{box-shadow:0 8px 18px rgba(201,162,39,.42), 0 0 0 5px rgba(253,247,238,.95)}
-.tabbar button.on{background:rgba(107,29,47,.07);border-radius:12px}
+@media (max-width:919px){
+  .tabbar button .dot{position:absolute;top:2px;inset-inline-end:calc(50% - 18px);background:var(--wine);color:#fff;
+    min-width:17px;height:17px;border-radius:9px;font-size:10px;display:grid;place-items:center;font-weight:700;padding:0 4px}
+  .tabbar button{height:56px;justify-content:center;gap:4px;padding:6px 2px}
+  .tabbar button span{font-size:10.5px}
+  .tabbar .add{margin-top:-20px}
+  .tabbar .add .circle{box-shadow:0 8px 18px rgba(201,162,39,.42), 0 0 0 5px rgba(253,247,238,.95)}
+  .tabbar button.on{background:rgba(107,29,47,.07);border-radius:12px}
+}
 
  
 .housewrap{padding:12px 0;border-bottom:1px solid var(--line)}
@@ -578,6 +622,43 @@ body{
  
 .chip.live{background:rgba(107,29,47,.10);color:var(--burgundy);border-color:transparent;font-weight:700}
 .since{font-size:12px;color:var(--muted);white-space:nowrap}
+
+ 
+#tour{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:18px;
+  background:rgba(36,26,29,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#tour .tcard{position:relative;width:100%;max-width:430px;background:rgba(255,255,255,.97);
+  border:1px solid rgba(255,255,255,.9);border-radius:20px;padding:20px 18px 16px;text-align:center;
+  box-shadow:0 26px 60px rgba(82,21,35,.35)}
+#tour .tskip{position:absolute;top:10px;inset-inline-start:10px;background:none;border:0;font:inherit;
+  font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer;padding:6px 8px}
+#tour .tico{width:64px;height:64px;border-radius:18px;margin:8px auto 14px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(155deg,var(--burgundy),var(--burgundy-2));box-shadow:0 12px 26px rgba(82,21,35,.28)}
+#tour .tico svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tour .tico.gold{background:linear-gradient(155deg,var(--gold),#b8911f);color:var(--burgundy);box-shadow:0 12px 26px rgba(201,162,39,.35)}
+#tour .tico.gold svg{stroke-width:2.3}
+#tour h2{margin:0 0 7px;font-size:19px;color:var(--burgundy);letter-spacing:-.2px}
+#tour p{margin:0;font-size:14px;line-height:1.75;color:var(--ink)}
+#tour .tdots{display:flex;gap:6px;justify-content:center;align-items:center;margin:16px 0 14px}
+#tour .tdots i{width:7px;height:7px;border-radius:50%;background:rgba(107,29,47,.18)}
+#tour .tdots i.on{width:20px;border-radius:4px;background:var(--gold)}
+
+ 
+#fabwrap{position:fixed;inset:0;pointer-events:none;z-index:38}
+#fabwrap .fabback{position:absolute;inset:0;background:rgba(36,26,29,.32);pointer-events:auto}
+.fabmenu{position:absolute;bottom:96px;left:14px;display:flex;flex-direction:column;align-items:flex-start;gap:9px;pointer-events:auto}
+.fab{width:54px;height:54px;border-radius:50%;border:0;color:#fff;display:grid;place-items:center;cursor:pointer;position:relative;
+  background:linear-gradient(155deg,var(--burgundy) 0%,var(--burgundy-2) 100%);
+  box-shadow:0 10px 22px rgba(82,21,35,.34), 0 0 0 4px rgba(201,162,39,.28)}
+.fab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.fab .fbadge{position:absolute;top:-2px;inset-inline-end:-2px;background:var(--gold);color:var(--burgundy);
+  min-width:18px;height:18px;border-radius:9px;font-size:10.5px;font-weight:800;display:grid;place-items:center;
+  box-shadow:0 2px 6px rgba(82,21,35,.25);font-style:normal;padding:0 4px}
+.fpill{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.98);border:1px solid rgba(201,162,39,.32);
+  border-radius:26px;padding:9px 14px 9px 12px;box-shadow:0 10px 22px rgba(36,26,29,.18);color:var(--burgundy);
+  font:inherit;font-size:13.5px;font-weight:700;white-space:nowrap;cursor:pointer}
+.fpill svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 20px}
+.fpill .fcount{background:var(--wine);color:#fff;min-width:18px;height:18px;border-radius:9px;font-size:10.5px;
+  display:grid;place-items:center;font-weight:800;padding:0 4px}
 
 </style>
 <script>
@@ -632,6 +713,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
 </script>
 <script>
+
  
 
  
@@ -789,27 +871,33 @@ let ui = { step: 1, payerId: null, amount: '', cat: 'كهرباء', note: '', sh
  
 const KNOWN_ROUTES = ['home', 'history', 'settle', 'members', 'owner', 'account', 'online',
                       'chat', 'chats', 'add', 'newhouse', 'nohouse', 'auth', 'blocked'];
+function hashNow() { return (location.hash || '').replace('#', ''); }
+function urlFor(r) { return location.pathname + location.search + '#' + r; }
 function depthNow() {
-  try { return (history.state && typeof history.state.d === 'number') ? history.state.d : 0; }
-  catch (e) { return 0; }
-}
-function hashNow() {
-  return (location.hash || '').replace('#', '');
+  try { const st = history.state; return st && typeof st.d === 'number' ? st.d : 1; } catch (e) { return 1; }
 }
 function pushRoute(mode) {
   if (!window.history || !history.pushState) return;
   try {
-    const st = { r: route, d: mode === 'push' ? depthNow() + 1 : depthNow() };
-    const url = location.pathname + location.search + '#' + route;
-    if (mode === 'push') history.pushState(st, '', url);
-    else if (location.hash !== '#' + route || !history.state || history.state.r !== route) {
-      history.replaceState(st, '', url);
-    }
+    if (mode === 'replace') history.replaceState({ r: route, d: depthNow() }, '', urlFor(route));
+    else history.pushState({ r: route, d: depthNow() + 1 }, '', urlFor(route));
   } catch (e) {}
 }
 function bootRoute() {
   if (!window.history || !history.replaceState) return;
-  try { history.replaceState({ r: route, d: 0 }, '', location.pathname + location.search + '#' + route); } catch (e) {}
+  try {
+    history.replaceState({ r: route, boot: true, d: 0 }, '', urlFor(route));
+    history.pushState({ r: route, d: 1 }, '', urlFor(route));
+  } catch (e) {}
+}
+let lastBackAt = 0;
+const EXIT_WINDOW_MS = 2200;
+function rearm() {
+  try { history.pushState({ r: route, d: 1 }, '', location.href); } catch (e) {}
+}
+function exitApp() {
+  try { history.back(); } catch (e) {}
+  setTimeout(function () { try { window.close(); } catch (e) {} }, 350);
 }
 function go(r, mode) {
   route = r; render(); window.scrollTo(0, 0);
@@ -819,7 +907,7 @@ function go(r, mode) {
   }
 }
 function goBack(fallback) {
-  if (depthNow() > 0) { try { history.back(); return; } catch (e) {} }
+  if (depthNow() > 1) { try { history.back(); return; } catch (e) {} }
   go(fallback || 'home', 'replace');
 }
 function routeFromHash() {
@@ -827,13 +915,23 @@ function routeFromHash() {
   return KNOWN_ROUTES.indexOf(h) > -1 ? h : '';
 }
 window.addEventListener('popstate', function (e) {
-  if (!state.meId) return;
-  const r = (e.state && e.state.r) || routeFromHash() || 'home';
-  route = KNOWN_ROUTES.indexOf(r) > -1 ? r : 'home';
-  render();
-  window.scrollTo(0, 0);
-  if (route === 'chat' || route === 'chats') {
-    refreshMessages().then(function (ok) { if (ok) render(); }).catch(function () {});
+  const st = e.state || {};
+  if (fabOpen) { fabOpen = false; paintFab(); rearm(); return; }
+  if (route === 'add' && ui.step > 2) { ui.step = 2; render(); rearm(); return; }
+  if (st.boot) {
+    if (Date.now() - lastBackAt < EXIT_WINDOW_MS) { exitApp(); return; }
+    lastBackAt = Date.now();
+    rearm();
+    toast('دوس رجوع تاني عشان تخرج');
+    return;
+  }
+  if (!state.meId) { rearm(); return; }
+  if (st.r && KNOWN_ROUTES.indexOf(st.r) > -1) {
+    route = st.r;
+    render(); window.scrollTo(0, 0);
+    if (route === 'chat' || route === 'chats') {
+      refreshMessages().then(function (ok) { if (ok) render(); }).catch(function () {});
+    }
   }
 });
 
@@ -843,7 +941,7 @@ function render() {
   const top = document.getElementById('topbar');
   const shell = document.querySelector('.phone');
   stopMsgTimer();
-  if (shell) { shell.classList.toggle('bare', !state.meId); shell.classList.toggle('in-chat', route === 'chat'); }
+  if (shell) { shell.classList.toggle('bare', !state.meId); shell.classList.toggle('in-chat', route === 'chat'); shell.classList.toggle('in-add', route === 'add'); }
 
   if (blockedInfo) {
     top.innerHTML = ''; bar.innerHTML = '';
@@ -872,7 +970,9 @@ function render() {
   if (route === 'add') {
     top.innerHTML = '<div class="row"><h1>مصروف جديد</h1><button class="btn quiet sm" data-cancel>إلغاء</button></div>';
     v.className = 'view r-add';
-    v.innerHTML = viewAdd(); bar.innerHTML = ''; wireAdd(); renderInstall();
+    v.innerHTML = viewAdd();
+    bar.innerHTML = tabbar(); wireTabs();
+    wireAdd(); renderInstall();
     return;
   }
   v.className = 'view r-' + route;
@@ -902,12 +1002,16 @@ function render() {
   if (route === 'chat') { markMsgsSeen(hid()); scrollChatBottom(); }
   if (route === 'chats' || route === 'chat') startMsgTimer();
   if (route === 'online') startOnlineTimer(); else stopOnlineTimer();
+  paintFab();
 }
 
 function topFor(r) {
   const u = me();
   const h = currentHouse();
-  if (r === 'home') return '<div class="row"><div><h1>' + h.name + '</h1></div>' + headerActs() + '</div>';
+  if (r === 'home') {
+    const who = (u && u.name) ? u.name + ' · ' + roleLabel(u.role) : '';
+    return '<div class="row"><div><h1>' + h.name + '</h1>' + (who ? '<div class="sub dsub">' + esc(who) + '</div>' : '') + '</div></div>';
+  }
   if (r === 'chats') return '<div class="row"><button class="iconbtn" data-back="home" aria-label="رجوع">' + ICON.back + '</button>' +
     '<h1 class="grow">الرسائل</h1></div>';
   if (r === 'chat') {
@@ -917,18 +1021,17 @@ function topFor(r) {
     return '<div class="row"><button class="iconbtn" data-back="chats" aria-label="رجوع">' + ICON.back + '</button>' +
       '<div class="grow"><h1>تواصل مع التيم</h1><div class="sub">' + esc(h.name) + (n ? ' · ' + n + ' أعضاء' : '') + '</div></div>' + wipe + '</div>';
   }
-  if (r === 'history') return '<div class="row"><h1 class="grow">السجل</h1>' + headerActs() + '</div>';
-  if (r === 'settle') return '<div class="row"><h1 class="grow">التسوية</h1>' + headerActs() + '</div>';
+  if (r === 'history') return '<h1>السجل</h1>';
+  if (r === 'settle') return '<h1>التسوية</h1>';
   if (r === 'members') {
     const can = canInviteHere();
     return '<div class="row"><h1>أعضاء السكن</h1>' +
       (can ? '<button class="btn sm" id="top-add-member">+ عضو</button>' : '') + '</div>';
   }
-  if (r === 'owner') return '<div class="row"><h1 class="grow">كل السكنات</h1>' + headerActs() + '</div>';
+  if (r === 'owner') return '<h1>كل السكنات</h1>';
   if (r === 'online') return '<div class="row"><button class="iconbtn" data-back="owner" aria-label="رجوع">' + ICON.back + '</button>' +
     '<h1 class="grow">مين معاه التطبيق</h1></div>';
-  if (r === 'account') return '<div class="row"><h1 class="grow">حسابي</h1>' +
-    '<button class="btn quiet sm" data-logout>خروج</button></div>';
+  if (r === 'account') return '<h1>حسابي</h1>';
   if (r === 'newhouse') return '<h1>سكن جديد</h1>';
   return '';
 }
@@ -999,11 +1102,45 @@ function supportLink(cls) {
     ICON.support + '<span>تواصل مع الدعم</span></a>';
 }
 
+function brandHtml() {
+  const u = me();
+  const nm = (u && u.name) ? u.name : (state.profile && state.profile.name ? state.profile.name : '');
+  const rl = state.profile ? roleLabel(state.profile.role) : '';
+  return '<span class="logo">' + ICON.home + '</span><div><b>حساب السكن</b>' +
+    (nm ? '<i>' + esc(nm) + (rl ? ' · ' + rl : '') + '</i>' : '') + '</div>';
+}
+function sideRows() {
+  const owner = siteOwner();
+  const firstRoute = owner ? 'owner' : 'home';
+  const unreadLog = route === 'history' ? 0 : unreadExpenses(hid()).length;
+  let un = 0;
+  try { un = unreadMessages(hid()).length; } catch (e) { un = 0; }
+  const row = function (r, ic, lb, on, n, cls, icoCls) {
+    const b = n > 0 ? '<i class="badge">' + (n > 9 ? '9+' : n) + '</i>' : '';
+    return '<button class="srow ' + (on ? 'on ' : '') + (cls || '') + '" data-go="' + r + '">' +
+      '<span class="ico ' + (icoCls || '') + '">' + ic + '</span><span class="lbl">' + lb + '</span>' + b + '</button>';
+  };
+  let h = row(firstRoute, owner ? ICON.crown : ICON.home, owner ? 'السكنات' : 'الرئيسية', route === firstRoute);
+  h += row('history', ICON.list, 'السجل', route === 'history', unreadLog);
+  h += row('add', ICON.plus, 'إضافة مصروف', false, 0, 'addrow', 'gold');
+  h += row('settle', ICON.swap, 'التسوية', route === 'settle');
+  h += row('chats', ICON.chat, 'التواصل', route === 'chats' || route === 'chat', un);
+  if (canInviteHere() || houseNoSupervisor()) h += row('members', ICON.people, 'الأعضاء', route === 'members');
+  if (owner) h += row('online', ICON.pulse, 'مين معاه التطبيق', route === 'online');
+  h += row('newhouse', ICON.housePlus, 'سكن جديد', route === 'newhouse');
+  h += row('account', ICON.user, 'حسابي', route === 'account');
+  return h;
+}
 function tabbar() {
   if (!currentHouse()) {
-    return '<button class="' + (route === 'home' || route === 'nohouse' ? 'on' : '') + '" data-go="home">' + ICON.home + '<span>الرئيسية</span></button>' +
-      '<button class="' + (route === 'account' ? 'on' : '') + '" data-go="account">' + ICON.user + '<span>حسابي</span></button>' +
-      supportLink('side-support');
+    const rows = '<button class="srow ' + (route === 'home' || route === 'nohouse' ? 'on' : '') + '" data-go="home">' +
+        '<span class="ico">' + ICON.home + '</span><span class="lbl">الرئيسية</span></button>' +
+      '<button class="srow ' + (route === 'account' ? 'on' : '') + '" data-go="account">' +
+        '<span class="ico">' + ICON.user + '</span><span class="lbl">حسابي</span></button>';
+    return '<div class="brand">' + brandHtml() + '</div>' +
+      '<button class="m-only ' + (route === 'home' || route === 'nohouse' ? 'on' : '') + '" data-go="home">' + ICON.home + '<span>الرئيسية</span></button>' +
+      '<button class="m-only ' + (route === 'account' ? 'on' : '') + '" data-go="account">' + ICON.user + '<span>حسابي</span></button>' +
+      rows + supportLink('srow support');
   }
   const owner = siteOwner();
   const firstRoute = owner ? 'owner' : 'home';
@@ -1012,35 +1149,64 @@ function tabbar() {
   const unreadLog = route === 'history' ? 0 : unreadExpenses(hid()).length;
   const item = function (r, ic, lb, on, n) {
     const badge = n > 0 ? '<i class="dot" aria-label="فيه جديد">' + (n > 9 ? '9+' : n) + '</i>' : '';
-    return '<button class="' + (on ? 'on' : '') + '" data-go="' + r + '">' + ic + '<span>' + lb + '</span>' + badge + '</button>';
+    return '<button class="m-only ' + (on ? 'on' : '') + '" data-go="' + r + '">' + ic + '<span>' + lb + '</span>' + badge + '</button>';
   };
-  return item(firstRoute, firstIcon, firstLabel, route === firstRoute, 0) +
+  return '<div class="brand">' + brandHtml() + '</div>' +
+    item(firstRoute, firstIcon, firstLabel, route === firstRoute, 0) +
     item('history', ICON.list, 'السجل', route === 'history', unreadLog) +
-    '<button class="add" data-go="add" aria-label="إضافة مصروف"><span class="circle">' + ICON.plus + '</span></button>' +
+    '<button class="add m-only" data-go="add" aria-label="إضافة مصروف"><span class="circle">' + ICON.plus + '</span></button>' +
     item('settle', ICON.swap, 'التسوية', route === 'settle', 0) +
     item('account', ICON.user, 'حسابي', route === 'account', 0) +
-    supportLink('side-support');
+    sideRows() + supportLink('srow support');
 }
 
  
-function headerActs() {
-  if (!currentHouse()) return '';
+
+ 
+let fabOpen = false;
+function fabItems() {
   let un = 0;
   try { un = unreadMessages(hid()).length; } catch (e) { un = 0; }
-  const badge = un > 0 ? '<i class="dot">' + (un > 9 ? '9+' : un) + '</i>' : '';
-  const chat = '<button class="iconbtn" data-go="chats" aria-label="الرسائل">' + ICON.chat + badge + '</button>';
-  const people = (canInviteHere() || houseNoSupervisor())
-    ? '<button class="iconbtn" data-go="members" aria-label="الأعضاء">' + ICON.people + '</button>' : '';
-  return '<div class="acts">' + chat + people + '</div>';
+  const items = [{ r: 'chats', ic: ICON.chat, lb: 'التواصل', badge: un }];
+  if (canInviteHere() || houseNoSupervisor()) items.push({ r: 'members', ic: ICON.people, lb: 'الأعضاء', badge: 0 });
+  if (siteOwner()) items.push({ r: 'online', ic: ICON.pulse, lb: 'مين معاه التطبيق', badge: 0 });
+  if (siteOwner()) items.push({ r: 'owner', ic: ICON.crown, lb: 'السكنات', badge: 0 });
+  items.push({ r: 'newhouse', ic: ICON.housePlus, lb: 'سكن جديد', badge: 0 });
+  items.push({ r: 'account', ic: ICON.user, lb: 'حسابي', badge: 0 });
+  return items;
+}
+function paintFab() {
+  let wrap = document.getElementById('fabwrap');
+  if (!wrap) { wrap = document.createElement('div'); wrap.id = 'fabwrap'; document.body.appendChild(wrap); }
+  const show = !!(state.meId && currentHouse() && route !== 'add');
+  if (!show) { fabOpen = false; wrap.innerHTML = ''; wrap.style.display = 'none'; return; }
+  wrap.style.display = '';
+  let un = 0;
+  try { un = unreadMessages(hid()).length; } catch (e) { un = 0; }
+  const badge = un > 0 ? '<i class="fbadge">' + (un > 9 ? '9+' : un) + '</i>' : '';
+  const pills = fabItems().slice().reverse().map(function (it) {
+    const b = it.badge > 0 ? '<span class="fcount">' + (it.badge > 9 ? '9+' : it.badge) + '</span>' : '';
+    return '<button class="fpill" data-fab-go="' + it.r + '">' + it.ic + '<span>' + esc(it.lb) + '</span>' + b + '</button>';
+  }).join('');
+  wrap.innerHTML = (fabOpen ? '<div class="fabback" data-fab-close></div>' : '') +
+    '<div class="fabmenu' + (fabOpen ? ' open' : '') + '">' + (fabOpen ? pills : '') +
+    '<button class="fab" data-fab-toggle aria-label="الخدمات">' +
+      (fabOpen ? ICON.close : ICON.grid + badge) + '</button></div>';
+  const t = wrap.querySelector('[data-fab-toggle]');
+  if (t) t.onclick = function (ev) { ev.stopPropagation(); fabOpen = !fabOpen; paintFab(); };
+  const c = wrap.querySelector('[data-fab-close]');
+  if (c) c.onclick = function () { fabOpen = false; paintFab(); };
+  wrap.querySelectorAll('[data-fab-go]').forEach(function (b) {
+    b.onclick = function () { const r = b.getAttribute('data-fab-go'); fabOpen = false; paintFab(); go(r); };
+  });
 }
 
 function wireTabs() {
   document.querySelectorAll('[data-go]').forEach(function (b) {
     b.onclick = function () {
       const r = b.getAttribute('data-go');
-      const inBar = !!(b.closest && b.closest('#tabbar'));
       if (r === 'add') startAdd();
-      else go(r, inBar ? 'replace' : 'push');
+      else go(r);
     };
   });
   document.querySelectorAll('[data-back]').forEach(function (b) {
@@ -1051,7 +1217,7 @@ function wireTabs() {
  
 function viewAuth() {
   const mode = ui.authMode || 'login';
-  const hero = '<div class="login-hero"><div class="logo">🏠</div><h1>حساب السكن</h1></div>';
+  const hero = '<div class="login-hero"><div class="logo">' + ICON.home + '</div><h1>حساب السكن</h1></div>';
   const seg = '<div class="seg">' +
     '<button class="' + (mode === 'login' ? 'on' : '') + '" data-mode="login">دخول</button>' +
     '<button class="' + (mode === 'signup' ? 'on' : '') + '" data-mode="signup">حساب جديد</button></div>';
@@ -1082,7 +1248,7 @@ function authError(m) {
 
 function viewBlocked() {
   const why = blockedInfo && blockedInfo.reason ? 'السبب: ' + esc(blockedInfo.reason) : 'المالك وقف الحساب ده.';
-  return '<div class="login-hero"><div class="logo">🏠</div><h1>حساب السكن</h1></div>' +
+  return '<div class="login-hero"><div class="logo">' + ICON.home + '</div><h1>حساب السكن</h1></div>' +
     '<div class="card"><h2>حسابك موقوف</h2>' +
     '<div class="empty center">' + why + '</div>' +
     '<button class="btn quiet" id="bl-back" style="margin-top:10px">رجوع</button></div>';
@@ -1255,7 +1421,12 @@ const ICON = {
   chat: '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.4L3 20.5l1.6-5A8.4 8.4 0 1 1 21 11.5z"/></svg>',
   back: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
   send: '<svg viewBox="0 0 24 24"><path d="M4 12 20 4l-4 16-4.5-6.5L4 12z"/><path d="M11.5 13.5 20 4"/></svg>',
+  grid: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
+  close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  pulse: '<svg viewBox="0 0 24 24"><path d="M3 12h4l2.5 6 3.5-12 2.5 6h5.5"/></svg>',
   trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg>',
+  tick: '<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5 11-11"/></svg>',
+  ban: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/></svg>',
   support: '<svg viewBox="0 0 24 24"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.7 7.5L3.5 20.5l1.4-4.2A8.5 8.5 0 1 1 20.5 11.6z"/><path d="M9.6 8.2c.3 0 .5.2.6.4l.6 1.3c.1.2 0 .4-.1.6l-.4.5c-.1.1-.2.3-.1.5.2.4.6.9 1.1 1.4.5.5 1 .8 1.4 1 .2.1.4 0 .5-.1l.5-.5c.2-.2.4-.2.6-.1l1.3.6c.2.1.4.3.4.6 0 .8-.6 1.5-1.4 1.6-.5.1-1.1 0-1.9-.3-1.6-.6-3-1.9-3.6-3.5-.3-.8-.4-1.4-.3-1.9.1-.8.8-1.4 1.6-1.4z"/></svg>'
 };
 
@@ -1373,7 +1544,7 @@ function viewChat() {
     const cls = 'bub ' + (mine ? 'me' : 'them') + (st === 'sending' ? ' sending' : st === 'failed' ? ' failed' : '');
     const meta = st === 'sending' ? 'بيتبعت…' : st === 'failed' ? 'مش اتبعتت · دوس تبعتها تاني' : msgClock(m.createdAt);
     html += '<div class="' + cls + '"' + (st === 'failed' ? ' data-retry="' + esc(m.body) + '"' : '') + '>' +
-      (siteOwner() ? '<button class="bdel" data-delmsg="' + m.id + '" aria-label="امسح الرسالة">✕</button>' : '') +
+      (siteOwner() ? '<button class="bdel" data-delmsg="' + m.id + '" aria-label="امسح الرسالة">' + ICON.close + '</button>' : '') +
       (mine ? '' : '<div class="bwho">' + esc(msgName(m.senderId)) + '</div>') +
       '<div class="btxt">' + esc(m.body) + '</div>' +
       '<div class="bmeta">' + meta + '</div></div>';
@@ -1639,7 +1810,7 @@ document.addEventListener('visibilitychange', function () {
 function noticeBanner() {
   const list = (state.notices || []).filter(function (n) {
     if (n.by === state.meId) return false;
-    if ((state.acks || []).indexOf(n.id) > -1) return false;
+    if ((state.acks || []).some(function (a) { return a.noticeId === n.id && a.profileId === state.meId; })) return false;
     return !n.target || n.target === state.meId;
   });
   if (!list.length) return '';
@@ -1738,7 +1909,7 @@ function logRowsHtml(list) {
     const rcpt = e.receiptPath
       ? ' <button class="rcpt" data-rcpt="' + esc(e.receiptPath) + '">صورة الفاتورة</button>' : '';
     const canDel = siteOwner() || e.createdBy === meId;
-    const del = canDel ? '<button class="xdel" data-delexp="' + e.id + '" aria-label="امسح المصروف">✕</button>' : '';
+    const del = canDel ? '<button class="xdel" data-delexp="' + e.id + '" aria-label="امسح المصروف">' + ICON.close + '</button>' : '';
     return '<div class="exp' + (isNew ? ' isnew' : '') + '"><span class="ic">' + catIcon(e.cat) + '</span><div class="b"><b>' + e.cat + ' — ' + e.note + ' ' + tag + '</b>' +
       '<div>' + nameOf(e.payerId) + ' دفع · على ' + n + (n === 1 ? ' فرد' : ' أفراد') + ' · ' + wdLabel(e.date) + rcpt + '</div></div>' +
       moneyCell + del + '</div>';
@@ -2053,7 +2224,9 @@ function viewAccount() {
     '<div class="card"><h2>الدعم</h2>' +
       supportLink('support-row') + '</div>' +
     '<div class="card"><h2>حذف الحساب</h2>' +
-      '<button class="btn quiet" id="ac-del" style="width:100%">احذف حسابي</button></div>';
+      '<button class="btn quiet" id="ac-del" style="width:100%">احذف حسابي</button></div>' +
+    '<div class="card"><h2>الخروج</h2>' +
+      '<button class="btn ghost" data-logout style="width:100%">تسجيل الخروج</button></div>';
 }
 
 function wireAccount() {
@@ -2121,6 +2294,7 @@ function viewOwner() {
       }).join('') + '</select></div>' +
     '<div class="field"><label>الرسالة</label><textarea id="nt-body" rows="2" maxlength="500" style="width:100%;padding:12px 14px;border:1.5px solid #e6ded6;border-radius:10px;font:inherit;font-size:15px;background:#fff"></textarea></div>' +
     '<button class="btn" id="nt-send">ابعت</button></div>' +
+    noticesCard() +
     '<div class="card"><h2>كلمة سر لعضو</h2>' +
     '<div class="field"><label>رقم الموبايل</label><input id="rp-phone" type="tel" inputmode="tel" dir="ltr" placeholder="01012345678"></div>' +
     '<div class="field"><label>كلمة السر الجديدة</label><input id="rp-pass" type="text" dir="ltr" autocomplete="off" placeholder="٦ حروف على الأقل"></div>' +
@@ -2128,13 +2302,50 @@ function viewOwner() {
     '<div class="card"><h2>أرقام محظورة</h2>' +
     ((state.blocked && state.blocked.length)
       ? state.blocked.map(function (b) {
-          return '<div class="member"><span class="avatar">🚫</span>' +
+          return '<div class="member"><span class="avatar">' + ICON.ban + '</span>' +
             '<span class="name"><b dir="ltr">' + b.phone + '</b><span>' + (b.reason || 'محظور') + '</span></span>' +
             '<button class="btn quiet sm" data-unblock="' + b.phone + '">فك الحظر</button></div>';
         }).join('')
       : '<div class="empty">مفيش أرقام محظورة.</div>') +
     '<div class="field"><label>رقم الموبايل</label><input id="bl-phone" type="tel" inputmode="tel" dir="ltr" placeholder="01012345678"></div>' +
     '<button class="btn" id="bl-go">احظر الرقم</button></div>';
+}
+
+function whenShort(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  const now = new Date();
+  const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const same = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+  return same ? hm : d.getDate() + '/' + (d.getMonth() + 1) + ' ' + hm;
+}
+function noticesCard() {
+  const list = (state.notices || []).slice(0, 10);
+  const head = '<h2>رسايل المالك</h2>';
+  if (!list.length) return '<div class="card nlist wide">' + head + '<div class="empty">مفيش رسايل اتبعتت.</div></div>';
+  const all = state.members || [];
+  const byId = {};
+  all.forEach(function (m) { byId[m.id] = m; });
+  const rows = list.map(function (n) {
+    const live = all.filter(function (m) { return !m.deleted && m.id !== n.by; }).map(function (m) { return m.id; });
+    const targets = n.target ? [n.target] : live;
+    const got = {};
+    (state.acks || []).forEach(function (a) { if (a.noticeId === n.id) got[a.profileId] = a.at; });
+    const done = targets.filter(function (id) { return got[id]; });
+    const pend = targets.filter(function (id) { return !got[id]; });
+    const nm = function (id) { return esc(byId[id] ? byId[id].name : 'حساب'); };
+    const chips = done.map(function (id) {
+        return '<span class="ack yes">' + ICON.tick + nm(id) + ' · ' + whenShort(got[id]) + '</span>';
+      }).concat(pend.map(function (id) {
+        return '<span class="ack no">' + nm(id) + ' · لسه</span>';
+      })).join('');
+    const to = n.target ? 'لـ ' + nm(n.target) : 'لكل السكنات';
+    return '<div class="nrow"><div class="ntxt">' + esc(n.body) + '</div>' +
+      '<div class="nmeta">' + to + ' · ' + whenShort(n.createdAt) + ' · ' + done.length + ' من ' + targets.length + ' قالوا تم</div>' +
+      '<div class="nwho">' + (chips || '<span class="ack no">مفيش حد مستهدف</span>') + '</div></div>';
+  }).join('');
+  return '<div class="card nlist wide">' + head + rows + '</div>';
 }
 
 function wireCommon() {
@@ -2176,8 +2387,9 @@ function wireCommon() {
       b.disabled = true;
       const id = b.getAttribute('data-ack');
       const res = await sb.from('owner_notice_acks').insert({ notice_id: id, profile_id: state.meId });
-      if (res.error) { b.disabled = false; toast(arErr(res.error.message)); return; }
-      state.acks = (state.acks || []).concat([id]);
+      const dup = res.error && /duplicate|23505|already exists/i.test(String(res.error.message || res.error.code || ''));
+      if (res.error && !dup) { b.disabled = false; toast(arErr(res.error.message)); return; }
+      state.acks = (state.acks || []).concat([{ noticeId: id, profileId: state.meId, at: new Date().toISOString() }]);
       render();
     };
   });
@@ -2413,6 +2625,58 @@ function wireAdd() {
 }
 
  
+
+ 
+const TOUR_KEY = 'sakan_tour_v1';
+let tourStep = 0;
+function tourSeen() {
+  try { return localStorage.getItem(TOUR_KEY) === '1'; } catch (e) { return true; }
+}
+function tourMark() {
+  try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {}
+}
+function tourSlides() {
+  return [
+    { ic: ICON.home, t: 'حساب السكن', d: 'التطبيق بيحسب مصاريف السكن: مين دفع، ومين عليه كام لمين. كل واحد يسجّل اللي دفعه، والتطبيق يطلّع التسوية في الآخر.' },
+    { ic: ICON.plus, gold: true, t: 'سجّل مصروف', d: 'دوس على الدايرة الدهبي اللي في نص الشريط. اكتب المبلغ ونوعه، وحدد على مين: السكن كله ولا واحد بالتحديد.' },
+    { ic: ICON.list, t: 'السجل', d: 'كل اللي اتسجل بترتيبه، وجنب كل مصروف نصيبك منه. تقدر تنزّله Excel أو تطبعه PDF.' },
+    { ic: ICON.swap, t: 'التسوية', d: 'بتقولك مين يدفع لمين وكام عشان الحساب يتقفل، ولما تحوّل صاحب الفلوس بيأكد إنه استلم.' },
+    { ic: ICON.grid, t: 'الشريط والكورة', d: 'تحت ٥ خانات: ' + (siteOwner() ? 'السكنات' : 'الرئيسية') + '، السجل، +، التسوية، حسابي. والكورة اللي فوق فيها الباقي: التواصل مع التيم، الأعضاء، سكن جديد.' },
+    { ic: ICON.back, t: 'الرجوع والخروج', d: 'زرار الرجوع في التلفون بيرجّعك خطوة لورا جوه التطبيق. عايز تخرج خالص؟ دوس مرتين ورا بعض. وتسجيل الخروج في حسابي.' }
+  ];
+}
+function tourHTML() {
+  const s = tourSlides();
+  const i = Math.max(0, Math.min(tourStep, s.length - 1));
+  const one = s[i];
+  const last = i === s.length - 1;
+  const dots = s.map(function (_, k) { return '<i class="' + (k === i ? 'on' : '') + '"></i>'; }).join('');
+  return '<div class="tcard">' +
+    '<button class="tskip" data-tour-skip>تخطي</button>' +
+    '<div class="tico' + (one.gold ? ' gold' : '') + '">' + one.ic + '</div>' +
+    '<h2>' + one.t + '</h2><p>' + one.d + '</p>' +
+    '<div class="tdots">' + dots + '</div>' +
+    '<button class="btn" data-tour-next>' + (last ? 'يلا نبدأ' : 'التالي') + '</button>' +
+    '</div>';
+}
+function showTour() {
+  if (tourSeen()) return;
+  if (document.getElementById('tour')) return;
+  let el = document.getElementById('tour');
+  if (!el) { el = document.createElement('div'); el.id = 'tour'; document.body.appendChild(el); }
+  el.innerHTML = tourHTML();
+  showTourWire(el);
+}
+function showTourWire(el) {
+  const sk = el.querySelector('[data-tour-skip]');
+  if (sk) sk.onclick = function () { tourMark(); el.remove(); };
+  const nx = el.querySelector('[data-tour-next]');
+  if (nx) nx.onclick = function () {
+    if (tourStep >= tourSlides().length - 1) { tourMark(); el.remove(); return; }
+    tourStep++; el.innerHTML = tourHTML(); showTourWire(el);
+  };
+}
+
 (function init() {
   const h = (location.hash || '').replace('#', '');
   if (/mode=signup/.test(location.search)) ui.authMode = 'signup';
@@ -2435,6 +2699,7 @@ async function startSession() {
            : (state.profile && state.profile.role === 'owner' ? 'owner' : 'home'));
   render();
   bootRoute();
+  showTour();
 }
 
 async function initLive(hash) {
@@ -2453,6 +2718,7 @@ async function initLive(hash) {
   else route = state.profile && state.profile.role === 'owner' ? 'owner' : 'home';
   render();
   bootRoute();
+  showTour();
 }
 
 async function loadLive() {
@@ -2509,8 +2775,10 @@ async function loadLive() {
     .order('created_at', { ascending: false }).limit(50);
   if (!nres.error) {
     notices = nres.data || [];
-    const ares = await sb.from('owner_notice_acks').select('notice_id');
-    if (!ares.error) acks = (ares.data || []).map(function (r) { return r.notice_id; });
+    const ares = await sb.from('owner_notice_acks').select('notice_id, profile_id, acked_at');
+    if (!ares.error) acks = (ares.data || []).map(function (r) {
+      return { noticeId: r.notice_id, profileId: r.profile_id, at: r.acked_at };
+    });
     else NOTICE_ERR = String(ares.error.message || ares.error);
   } else {
     NOTICE_ERR = String(nres.error.message || nres.error);
@@ -2893,6 +3161,7 @@ function wireHouses() {
     render(); toast('اتضاف ' + name);
   };
 }
+
 
 </script>
 </body>
