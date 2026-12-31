@@ -688,6 +688,18 @@ function myRole() {
   return state.profile ? state.profile.role : 'member';
 }
 
+function canInviteHere() {
+  const r = myRole();
+  return r === 'supervisor' || r === 'owner' || !!(state.profile && state.profile.role === 'owner');
+}
+
+ 
+function houseNoSupervisor() {
+  const h = currentHouse();
+  if (!h) return false;
+  return !(state.memberships || []).some(function (x) { return x.houseId === h.id && x.role === 'supervisor'; });
+}
+
 function normPhone(p) {
   var d = String(p || '').replace(/[^0-9]/g, '');
   if (!d) return '';
@@ -753,6 +765,7 @@ function render() {
   else if (route === 'members') v.innerHTML = viewMembers();
   else if (route === 'owner') v.innerHTML = viewOwner();
   else if (route === 'account') v.innerHTML = viewAccount();
+  else if (route === 'newhouse') v.innerHTML = viewNewHouse();
   else v.innerHTML = viewHome();
   wireTabs();   
   wireCommon();
@@ -775,9 +788,14 @@ function topFor(r) {
   }
   if (r === 'history') return '<h1>السجل</h1>';
   if (r === 'settle') return '<h1>التسوية</h1>';
-  if (r === 'members') return '<h1>أعضاء السكن</h1>';
+  if (r === 'members') {
+    const can = canInviteHere();
+    return '<div class="row"><h1>أعضاء السكن</h1>' +
+      (can ? '<button class="btn sm" id="top-add-member">+ عضو</button>' : '') + '</div>';
+  }
   if (r === 'owner') return '<h1>كل السكنات</h1>';
   if (r === 'account') return '<h1>حسابي</h1>';
+  if (r === 'newhouse') return '<h1>سكن جديد</h1>';
   return '';
 }
 
@@ -851,8 +869,9 @@ function tabbar() {
   ];
   if (MESSAGES_ON) tabs.push(['chats', ICON.chat, 'التواصل']);
   tabs.push(['add', ICON.plus, 'إضافة'], ['settle', ICON.swap, 'تسوية']);
-  if (r === 'owner' || r === 'supervisor') tabs.push(['members', ICON.people, 'الأعضاء']);
+  if (canInviteHere() || houseNoSupervisor()) tabs.push(['members', ICON.people, 'الأعضاء']);
   if (state.profile && state.profile.role === 'owner') tabs.push(['owner', ICON.crown, 'السكنات']);
+  else tabs.push(['newhouse', ICON.housePlus, 'سكن جديد']);
   tabs.push(['account', ICON.user, 'حسابي']);
   const unread = route === 'history' ? 0 : unreadExpenses(hid()).length;   
   const msgUnread = (MESSAGES_ON && route !== 'chat') ? unreadMessages(hid()).length : 0;
@@ -1088,6 +1107,7 @@ const ICON = {
   list: '<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   swap: '<svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg>',
+  housePlus: '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h9"/><path d="M17 14v7M13.5 17.5h7"/></svg>',
   crown: '<svg viewBox="0 0 24 24"><path d="M3 18h18"/><path d="M4 15 3 7l5 4 4-6 4 6 5-4-1 8z"/></svg>',
   people: '<svg viewBox="0 0 24 24"><path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="3"/><path d="M22 19v-1a4 4 0 0 0-3-3.9"/><path d="M16 4.1a4 4 0 0 1 0 7.8"/></svg>',
   user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>',
@@ -1575,6 +1595,29 @@ function viewSettle() {
   return claimsCard() + hero + payCard + netCard;
 }
 
+function viewNewHouse() {
+  const mine = state.houses.length;
+  return '<div class="card"><h2>سكن جديد</h2>' +
+      '<div class="field"><label>اسم السكن</label><input class="nh-name" type="text" placeholder="مثال: سكن الجامعه"></div>' +
+      '<button class="btn" data-newhouse>اعمل سكن</button>' +
+    '</div>';
+}
+
+function myHousesCard() {
+  const mine = state.houses.filter(function (h) {
+    return (state.memberships || []).some(function (x) { return x.houseId === h.id && x.profileId === state.meId; });
+  });
+  if (mine.length < 2) return '';
+  const cur = currentHouse();
+  return '<div class="card"><h2>سكناتي (' + mine.length + ')</h2>' + mine.map(function (h) {
+    const on = cur && cur.id === h.id;
+    const role = (state.memberships.find(function (x) { return x.houseId === h.id && x.profileId === state.meId; }) || {}).role;
+    return '<div class="member"><span class="avatar">' + h.name.charAt(0) + '</span>' +
+      '<span class="name"><b>' + h.name + '</b><span>' + roleLabel(role || 'member') + '</span></span>' +
+      (on ? '<span class="chip">مفتوح</span>' : '<button class="btn quiet sm" data-switch="' + h.id + '">افتح</button>') + '</div>';
+  }).join('') + '</div>';
+}
+
 function viewAccount() {
   const u = me();
   const contact = state.profile ? state.profile.contact : '';
@@ -1584,6 +1627,7 @@ function viewAccount() {
     '<div class="card"><h2>كلمة السر</h2>' +
       '<div class="field"><label>كلمة السر الجديدة</label><input id="pw-new" type="password" dir="ltr" autocomplete="new-password" placeholder="٦ حروف على الأقل"></div>' +
       '<button class="btn" id="pw-go">غيّر كلمة السر</button></div>' +
+    myHousesCard() +
     '<div class="card"><h2>الدعم</h2>' +
       supportLink('support-row') + '</div>' +
     '<div class="card"><h2>حذف الحساب</h2>' +
@@ -1591,6 +1635,12 @@ function viewAccount() {
 }
 
 function wireAccount() {
+  document.querySelectorAll('[data-switch]').forEach(function (b) {
+    b.onclick = function () {
+      state.viewHouseId = b.getAttribute('data-switch');
+      go('home');
+    };
+  });
   const pw = document.getElementById('pw-go');
   if (pw) pw.onclick = async function () {
     const el = document.getElementById('pw-new');
@@ -1621,7 +1671,8 @@ function viewOwner() {
     const open = settlements(h.id).length;
     return '<div class="house" data-open-house="' + h.id + '" style="cursor:pointer"><span class="avatar">' + catIcon('إيجار') + '</span><div class="b"><b>' + h.name + '</b>' +
       '<div>' + ms.length + ' أفراد · مشرف: ' + nameOf(h.supervisorId) + '</div></div>' +
-      '<div class="center"><div class="money">' + money(total) + '</div><div class="tiny muted">' + (open ? open + ' تحويل مفتوح' : 'متصافي') + '</div></div></div>';
+      '<div class="center"><div class="money">' + money(total) + '</div><div class="tiny muted">' + (open ? open + ' تحويل مفتوح' : 'متصافي') + '</div></div>' +
+      '<button class="btn quiet sm" data-open-members="' + h.id + '">الأعضاء</button></div>';
   }).join('');
   const grand = state.houses.reduce(function (s, h) { return s + houseTotal(h.id); }, 0);
   return '<div class="card hero"><div class="label">إجمالي كل السكنات</div><div class="big">' + money(grand) + '</div>' +
@@ -1660,6 +1711,40 @@ function wireCommon() {
   });
   document.querySelectorAll('[data-open-house]').forEach(function (d) {
     d.onclick = function () { state.viewHouseId = d.getAttribute('data-open-house'); go('home'); };
+  });
+  document.querySelectorAll('[data-newhouse]').forEach(function (b) {
+    b.onclick = async function () {
+      const box = b.parentNode.querySelector('.nh-name');
+      const nm = ((box && box.value) || '').trim();
+      if (!nm) { toast('اكتب اسم السكن'); return; }
+      b.disabled = true; const old = b.textContent; b.textContent = 'بيعمل...';
+      const res = await sb.rpc('create_house', { p_name: nm });
+      b.disabled = false; b.textContent = old;
+      if (res.error) { toast(arErr(res.error.message)); return; }
+      state.viewHouseId = res.data;
+      await loadLive(); go('members'); toast('اتعمل السكن وانت مشرفه');
+    };
+  });
+  const ch = document.getElementById('claim-house');
+  if (ch) ch.onclick = async function () {
+    ch.disabled = true;
+    const res = await sb.rpc('claim_house', { p_house: hid() });
+    if (res.error) { ch.disabled = false; toast(arErr(res.error.message)); return; }
+    await loadLive(); render(); toast('بقيت مشرف السكن — تقدر تضيف أعضاء دلوقتي');
+  };
+  const tam = document.getElementById('top-add-member');
+  if (tam) tam.onclick = function () {
+    const inp = document.getElementById('inv-phone');
+    if (!inp) { toast('مفيش صلاحية إضافة أعضاء'); return; }
+    inp.scrollIntoView({ block: 'center' });
+    setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+  };
+  document.querySelectorAll('[data-open-members]').forEach(function (b) {
+    b.onclick = function (e) {
+      e.stopPropagation();
+      state.viewHouseId = b.getAttribute('data-open-members');
+      go('members');
+    };
   });
   document.querySelectorAll('[data-claim]').forEach(function (b) {
     b.onclick = function () {
@@ -1988,7 +2073,9 @@ async function loadLive() {
     state.members.push({ id: user.id, name: prof.data.display_name, role: prof.data.role, contact: prof.data.contact, deleted: false });
   }
   const mine = state.memberships.find(function (x) { return x.profileId === user.id; });
-  state.viewHouseId = (mine && mine.houseId) || (state.houses[0] && state.houses[0].id) || null;
+  state.viewHouseId = (keepHouse && hs.some(function (h) { return h.id === keepHouse; }))
+    ? keepHouse
+    : ((mine && mine.houseId) || (state.houses[0] && state.houses[0].id) || null);
   startRealtime();
   return true;
 }
@@ -2080,7 +2167,7 @@ function viewMembers() {
   const h = currentHouse();
   if (!h) return '<div class="card"><div class="empty">مفيش سكن لسه.</div></div>';
   const r = myRole();
-  const canManage = r === 'supervisor' || r === 'owner' || (state.profile && state.profile.role === 'owner');
+  const canManage = canInviteHere();
   const isSiteOwner = !!(state.profile && state.profile.role === 'owner');
   const ms = membersOf(h.id);
 
@@ -2142,6 +2229,11 @@ function viewMembers() {
       }).join('') + '</div>'
     : '';
 
+  const claimCard = (!canManage && houseNoSupervisor())
+    ? '<div class="card"><h2>السكن ده مفيهوش مشرف</h2>' +
+      '<button class="btn" id="claim-house" style="width:100%">خد إدارة السكن</button></div>'
+    : '';
+
   const inviteForm = canManage
     ? '<div class="card"><h2>ابعت دعوة</h2>' +
       '<div class="field"><label>رقم الموبايل</label><input id="inv-phone" type="tel" inputmode="tel" dir="ltr" placeholder="01012345678"></div>' +
@@ -2155,8 +2247,9 @@ function viewMembers() {
 
   const leave = '<div class="leave-row"><button class="btn link" data-leave>سيب السكن</button></div>';
 
-  return loadErrCard() + head + '<div class="card"><h2>الأعضاء (' + ms.length + ')</h2>' + rows + '</div>' +
-    pendHtml + inviteForm + danger + leave;
+  return loadErrCard() + head + claimCard + inviteForm +
+    '<div class="card"><h2>الأعضاء (' + ms.length + ')</h2>' + rows + '</div>' +
+    pendHtml + danger + leave;
 }
 
 function wireMembers() {
