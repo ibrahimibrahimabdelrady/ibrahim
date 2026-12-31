@@ -510,6 +510,33 @@ body{
 .bub.failed .btxt{color:#7a1f2c}
 .bub.failed .bmeta{color:#a25260}
 
+ 
+.bals .baltwo{display:flex;gap:10px;margin-bottom:10px}
+.bals .balbox{flex:1;background:rgba(255,255,255,.62);border:1px solid rgba(201,162,39,.22);border-radius:10px;padding:9px 11px}
+.bals .balbox span{display:block;font-size:11.5px;color:var(--muted);font-weight:700}
+.bals .balbox b{display:block;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px;letter-spacing:-.3px}
+.bals .balbox.in b{color:var(--gold-text)}
+.bals .balbox.out b{color:var(--wine)}
+.bals .balhead{font-size:11.5px;font-weight:700;color:var(--muted);margin:8px 0 2px}
+.bals .balrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(107,29,47,.08)}
+.bals .balrow:last-child{border-bottom:0;padding-bottom:0}
+.bals .balrow .nm{flex:1;font-weight:700;font-size:14px}
+.bals .balrow .money{font-size:14.5px}
+
+ 
+.payrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid rgba(107,29,47,.08)}
+.payrow:last-child{border-bottom:0;padding-bottom:0}
+.payrow .who{flex:1 1 auto;font-size:13.5px}
+.payrow .who b{font-weight:700}
+.payrow .when{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.payrow .money{font-size:14px;color:var(--wine)}
+
+ 
+.noticebar{display:flex;align-items:center;gap:10px;background:linear-gradient(155deg,var(--burgundy) 0%,var(--burgundy-2) 100%);
+  color:#fff;border-radius:12px;padding:11px 12px;margin-bottom:10px;box-shadow:0 10px 24px rgba(82,21,35,.28)}
+.noticebar .ntxt{flex:1;font-size:13.5px;line-height:1.5;word-break:break-word}
+.noticebar .btn.sm{background:var(--gold);color:var(--burgundy);box-shadow:none;white-space:nowrap;font-weight:800}
+
 </style>
 <script>
  
@@ -674,7 +701,7 @@ const SVG = {
 const STORE_KEY = 'sakan_v2';
 function emptyState() {
   return { meId: null, profile: null, houses: [], members: [], memberships: [],
-           expenses: [], invites: [], sentInvites: [], claims: [], viewHouseId: null };
+           expenses: [], invites: [], sentInvites: [], claims: [], notices: [], acks: [], viewHouseId: null };
 }
 let state = emptyState();
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2 })); } catch (e) {} }
@@ -686,6 +713,10 @@ function myRole() {
     if (m) return m.role;
   }
   return state.profile ? state.profile.role : 'member';
+}
+
+function siteOwner() {
+  return !!(state.profile && state.profile.role === 'owner');
 }
 
 function canInviteHere() {
@@ -740,6 +771,7 @@ function render() {
     wireTabs();
     v.className = 'view r-' + route;
     v.innerHTML = route === 'account' ? viewAccount() : route === 'newhouse' ? viewNewHouse() : viewNoHouse();
+    paintNotice();
     wireNoHouse(); wireCommon(); renderInstall();
     return;
   }
@@ -767,6 +799,7 @@ function render() {
   else if (route === 'account') v.innerHTML = viewAccount();
   else if (route === 'newhouse') v.innerHTML = viewNewHouse();
   else v.innerHTML = viewHome();
+  paintNotice();
   wireTabs();   
   wireCommon();
   renderInstall();
@@ -1325,6 +1358,25 @@ document.addEventListener('visibilitychange', function () {
   refreshMessages().then(function (ok) { if (ok) render(); });
 });
 
+function noticeBanner() {
+  const list = (state.notices || []).filter(function (n) {
+    if (n.by === state.meId) return false;
+    if ((state.acks || []).indexOf(n.id) > -1) return false;
+    return !n.target || n.target === state.meId;
+  });
+  if (!list.length) return '';
+  return list.map(function (n) {
+    return '<div class="noticebar"><span class="ntxt">' + esc(n.body) + '</span>' +
+      '<button class="btn sm" data-ack="' + n.id + '">تم</button></div>';
+  }).join('');
+}
+
+function paintNotice() {
+  const v = document.getElementById('view');
+  const html = noticeBanner();
+  if (v && html) v.insertAdjacentHTML('afterbegin', html);
+}
+
 function viewHome() {
   const u = me();
   const errCard = loadErrCard();
@@ -1339,10 +1391,6 @@ function viewHome() {
       '<span class="name"><b>' + r.name + (r.id === u.id ? ' (انت)' : '') + '</b><span>' + roleLabel(r.role) + '</span></span>' +
       '<span class="money ' + cls + '">' + label + '</span></div>';
   }).join('');
-  const transfersHtml = st.length ? st.map(function (t) {
-    return '<div class="transfer"><span class="who"><b>' + nameOf(t.from) + '</b> يدفع لـ <b>' + nameOf(t.to) + '</b></span>' +
-      '<span class="money">' + money(t.amount) + '</span></div>';
-  }).join('') : '<div class="empty">الحساب متصافي، محدش عليه حاجة 👌</div>';
   const hero = !mine
     ? '<div class="label">إجمالي مصاريف السكن</div><div class="big">' + money(total) + '</div>'
     : mine.net > 0.005
@@ -1355,8 +1403,9 @@ function viewHome() {
   return errCard + claimsCard() + invitesCard() + '<div class="card hero">' + hero +
     '<div class="split"><div><div class="k">' + k1 + '</div><div class="v">' + v1 + '</div></div>' +
     '<div><div class="k">عدد المصاريف</div><div class="v">' + state.expenses.filter(function (e) { return e.houseId === hid(); }).length + '</div></div></div></div>' +
-    '<div class="card"><h2>كل واحد فين</h2>' + membersHtml + '</div>' +
-    '<div class="card"><h2>مين يدفع لمين</h2>' + transfersHtml + '</div>';
+    myBalancesCard() +
+    (siteOwner() ? '<div class="card"><h2>كل واحد فين</h2>' + membersHtml + '</div>' : '') +
+    '';
 }
 
 let logFilter = { month: 'all', person: 'all', q: '' };
@@ -1411,7 +1460,7 @@ function logRowsHtml(list) {
     const rcpt = e.receiptPath
       ? ' <button class="rcpt" data-rcpt="' + esc(e.receiptPath) + '">صورة الفاتورة</button>' : '';
     return '<div class="exp' + (isNew ? ' isnew' : '') + '"><span class="ic">' + catIcon(e.cat) + '</span><div class="b"><b>' + e.cat + ' — ' + e.note + ' ' + tag + '</b>' +
-      '<div>' + nameOf(e.payerId) + ' دفع · على ' + n + (n === 1 ? ' فرد' : ' أفراد') + ' · ' + dlabel(e.date) + rcpt + '</div></div>' +
+      '<div>' + nameOf(e.payerId) + ' دفع · على ' + n + (n === 1 ? ' فرد' : ' أفراد') + ' · ' + wdLabel(e.date) + rcpt + '</div></div>' +
       moneyCell + '</div>';
   }).join('');
   const houseSum = round2(list.reduce(function (a, e) { return a + e.amount; }, 0));
@@ -1555,19 +1604,24 @@ function viewSettle() {
       '<div class="mh-k">عشان الحساب يتقفل</div><div class="mh-v">' + money(totalOut) + '</div></div>' +
       '<div class="mh-tags"><span class="chip">' + st.length + (st.length === 1 ? ' تحويل' : ' تحويلات') + '</span></div></div>';
 
-  const payCard = st.length
-    ? '<div class="card"><h2>مين يدفع لمين</h2>' + st.map(function (t, i) {
+  const vis = st.map(function (t, i) { return { t: t, i: i }; }).filter(function (x) {
+    return siteOwner() || x.t.from === state.meId || x.t.to === state.meId;
+  });
+  const payCard = vis.length
+    ? '<div class="card"><h2>مين يدفع لمين</h2>' + vis.map(function (x) {
+        const t = x.t;
         const pc = pendingClaim(t.from, t.to);
         const act = pc
           ? '<span class="chip wait">مستني تأكيد</span>'
-          : '<button class="btn ghost sm" data-settle="' + i + '">تم السداد</button>';
+          : '<button class="btn ghost sm" data-settle="' + x.i + '">تم السداد</button>';
         return '<div class="transfer"><span class="who"><b>' + nameOf(t.from) + '</b> يدفع لـ <b>' + nameOf(t.to) + '</b>' +
           '<div class="amt">' + money(t.amount) + '</div></span>' + act + '</div>';
       }).join('') +
       '</div>'
     : '<div class="card"><div class="empty">الحساب متصافي، محدش عليه حاجة 👌</div></div>';
 
-  const netRows = rows.slice().sort(function (a, b) { return b.net - a.net; }).map(function (r) {
+  const netRows = rows.filter(function (r) { return siteOwner() || r.id === state.meId; })
+    .sort(function (a, b) { return b.net - a.net; }).map(function (r) {
     const cls = r.net > 0.005 ? 'pos' : r.net < -0.005 ? 'neg' : 'muted';
     const label = r.net > 0.005 ? 'ليه ' + money(r.net) : r.net < -0.005 ? 'عليه ' + money(-r.net) : 'متصافي';
     return '<div class="member"><span class="avatar">' + r.name.charAt(0) + '</span>' +
@@ -1576,7 +1630,7 @@ function viewSettle() {
   }).join('');
   const netCard = '<div class="card"><h2>الأرصدة</h2>' + netRows + '</div>';
 
-  return claimsCard() + hero + payCard + netCard;
+  return claimsCard() + hero + payCard + payHistoryCard() + netCard;
 }
 
 function viewNewHouse() {
@@ -1585,6 +1639,56 @@ function viewNewHouse() {
       '<div class="field"><label>اسم السكن</label><input class="nh-name" type="text" placeholder="مثال: سكن الجامعه"></div>' +
       '<button class="btn" data-newhouse>اعمل سكن</button>' +
     '</div>';
+}
+
+function myBalancesCard() {
+  const st = settlements(hid());
+  const toMe = st.filter(function (t) { return t.to === state.meId; });
+  const fromMe = st.filter(function (t) { return t.from === state.meId; });
+  const inSum = round2(toMe.reduce(function (a, t) { return a + t.amount; }, 0));
+  const outSum = round2(fromMe.reduce(function (a, t) { return a + t.amount; }, 0));
+  const row = function (name, amount, cls, wait) {
+    return '<div class="balrow"><span class="nm">' + name + '</span>' +
+      (wait ? '<span class="chip wait">مستني تأكيد</span>' : '') +
+      '<span class="money ' + cls + '">' + money(amount) + '</span></div>';
+  };
+  let rows = '';
+  if (toMe.length) {
+    rows += '<div class="balhead">ليك عند</div>' + toMe.map(function (t) {
+      return row(nameOf(t.from), t.amount, 'pos', pendingClaim(t.from, t.to));
+    }).join('');
+  }
+  if (fromMe.length) {
+    rows += '<div class="balhead">عليك لـ</div>' + fromMe.map(function (t) {
+      return row(nameOf(t.to), t.amount, 'neg', pendingClaim(t.from, t.to));
+    }).join('');
+  }
+  if (!rows) rows = '<div class="empty center">الحساب متصافي، محدش عليه حاجة</div>';
+  return '<div class="card bals"><h2>فلوسي</h2>' +
+    '<div class="baltwo">' +
+      '<div class="balbox in"><span>ليك عند</span><b>' + money(inSum) + '</b></div>' +
+      '<div class="balbox out"><span>عليك</span><b>' + money(outSum) + '</b></div>' +
+    '</div>' + rows + '</div>';
+}
+
+function payHistoryCard() {
+  const list = state.expenses.filter(function (e) {
+    if (e.houseId !== hid() || (e.kind || 'expense') !== 'settlement') return false;
+    if (siteOwner()) return true;
+    return e.payerId === state.meId || ((e.shares || [])[0] === state.meId);
+  }).sort(function (a, b) { return stampMs(b) - stampMs(a); }).slice(0, 30);
+  if (!list.length) return '';
+  const rows = list.map(function (e) {
+    const toId = (e.shares && e.shares[0]) || null;
+    let who;
+    if (e.payerId === state.meId) who = 'دفعت لـ <b>' + nameOf(toId) + '</b>';
+    else if (toId === state.meId) who = '<b>' + nameOf(e.payerId) + '</b> دفعلك';
+    else who = '<b>' + nameOf(e.payerId) + '</b> دفع لـ <b>' + nameOf(toId) + '</b>';
+    return '<div class="payrow"><span class="who">' + who + '</span>' +
+      '<span class="when">' + wdLabel(e.date) + '</span>' +
+      '<span class="money">' + money(e.amount) + '</span></div>';
+  }).join('');
+  return '<div class="card"><h2>سجل السداد</h2>' + rows + '</div>';
 }
 
 function myHousesCard() {
@@ -1666,6 +1770,13 @@ function viewOwner() {
     '<div class="card"><h2>سكن جديد</h2>' +
     '<div class="field"><label>اسم السكن</label><input id="hname" type="text" placeholder="مثال: سكن الجيزة"></div>' +
     '<button class="btn" id="hadd">ضيف السكن</button></div>' +
+    '<div class="card"><h2>رسالة من المالك</h2>' +
+    '<div class="field"><label>تبعت لمين</label><select id="nt-target"><option value="">كل السكنات</option>' +
+      state.members.filter(function (m) { return !m.deleted && m.id !== state.meId; }).map(function (m) {
+        return '<option value="' + m.id + '">' + m.name + '</option>';
+      }).join('') + '</select></div>' +
+    '<div class="field"><label>الرسالة</label><textarea id="nt-body" rows="2" maxlength="500" style="width:100%;padding:12px 14px;border:1.5px solid #e6ded6;border-radius:10px;font:inherit;font-size:15px;background:#fff"></textarea></div>' +
+    '<button class="btn" id="nt-send">ابعت</button></div>' +
     '<div class="card"><h2>كلمة سر لعضو</h2>' +
     '<div class="field"><label>رقم الموبايل</label><input id="rp-phone" type="tel" inputmode="tel" dir="ltr" placeholder="01012345678"></div>' +
     '<div class="field"><label>كلمة السر الجديدة</label><input id="rp-pass" type="text" dir="ltr" autocomplete="off" placeholder="٦ حروف على الأقل"></div>' +
@@ -1695,6 +1806,16 @@ function wireCommon() {
   });
   document.querySelectorAll('[data-open-house]').forEach(function (d) {
     d.onclick = function () { state.viewHouseId = d.getAttribute('data-open-house'); go('home'); };
+  });
+  document.querySelectorAll('[data-ack]').forEach(function (b) {
+    b.onclick = async function () {
+      b.disabled = true;
+      const id = b.getAttribute('data-ack');
+      const res = await sb.from('owner_notice_acks').insert({ notice_id: id, profile_id: state.meId });
+      if (res.error) { b.disabled = false; toast(arErr(res.error.message)); return; }
+      state.acks = (state.acks || []).concat([id]);
+      render();
+    };
   });
   document.querySelectorAll('[data-newhouse]').forEach(function (b) {
     b.onclick = async function () {
@@ -1777,6 +1898,15 @@ function dlabel(iso) {
   return (+p[2]) + ' ' + MONTHS[(+p[1]) - 1];
 }
 
+const WDAYS = ['الأحد', 'الاتنين', 'التلاتا', 'الأربعا', 'الخميس', 'الجمعة', 'السبت'];
+function wdLabel(iso) {
+  const k = String(iso || '').slice(0, 10);
+  if (k.length < 10) return dlabel(iso);
+  const d = new Date(k + 'T12:00:00');
+  if (isNaN(d.getTime())) return dlabel(iso);
+  return WDAYS[d.getDay()] + ' ' + dlabel(k);
+}
+
 function today() {
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -1787,7 +1917,7 @@ function startAdd() {
   const ms = membersOf(hid());
   const inHouse = ms.some(function (m) { return m.id === u.id; });
   ui = {
-    step: 1, payerId: inHouse ? u.id : (ms[0] ? ms[0].id : null), amount: '', cat: 'كهرباء', note: '',
+    step: 2, payerId: u.id, amount: '', cat: 'كهرباء', note: '',
     splitMode: 'house', oneId: null,
     shares: ms.map(function (m) { return m.id; })
   };
@@ -1797,18 +1927,9 @@ function startAdd() {
 function viewAdd() {
   const u = me();
   const ms = membersOf(hid());
-  const dots = '<div class="steps"><i class="' + (ui.step >= 1 ? 'on' : '') + '"></i><i class="' + (ui.step >= 2 ? 'on' : '') + '"></i><i class="' + (ui.step >= 3 ? 'on' : '') + '"></i></div>';
+  const dots = '<div class="steps"><i class="' + (ui.step >= 2 ? 'on' : '') + '"></i><i class="' + (ui.step >= 3 ? 'on' : '') + '"></i></div>';
 
-  if (ui.step === 1) {
-    const chips = ms.map(function (m) {
-      return '<button data-payer="' + m.id + '" class="' + (ui.payerId === m.id ? 'on' : '') + '">' + m.name + '</button>';
-    }).join('');
-    return '<div class="card">' + dots + '<h2 class="step-title">مين دفع؟</h2>' +
-      '<div class="pick">' + chips + '</div></div>' +
-      '<button class="btn" data-next>التالي</button>';
-  }
-
-  if (ui.step === 2) {
+  if (ui.step <= 2) {
     const chips = CATS.map(function (c) {
       return '<button data-cat="' + c + '" class="' + (ui.cat === c ? 'on' : '') + '">' + catIcon(c) + c + '</button>';
     }).join('');
@@ -1876,9 +1997,6 @@ function wireAdd() {
   const cancel = document.querySelector('[data-cancel]');
   if (cancel) cancel.onclick = function () { go('home'); };
 
-  v.querySelectorAll('[data-payer]').forEach(function (b) {
-    b.onclick = function () { ui.payerId = b.getAttribute('data-payer'); render(); };
-  });
   v.querySelectorAll('[data-cat]').forEach(function (b) {
     b.onclick = function () { ui.cat = b.getAttribute('data-cat'); render(); };
   });
@@ -1914,7 +2032,7 @@ function wireAdd() {
     ui.step = Math.min(3, ui.step + 1); render();
   };
   const back = v.querySelector('[data-back]');
-  if (back) back.onclick = function () { ui.step = Math.max(1, ui.step - 1); render(); };
+  if (back) back.onclick = function () { ui.step = Math.max(2, ui.step - 1); render(); };
   const sv = v.querySelector('[data-save]');
   if (sv) sv.onclick = function () {
     const amount = round2(Number(ui.amount) || 0);
@@ -1924,7 +2042,7 @@ function wireAdd() {
     if (sv.disabled) return;
     sv.disabled = true; sv.textContent = 'بيسجل...';
     submitExpense({
-      payerId: ui.payerId, amount: amount, cat: ui.cat, note: ui.note || ui.cat,
+      payerId: state.meId, amount: amount, cat: ui.cat, note: ui.note || ui.cat,
       date: today(), shares: ui.shares.slice(), kind: 'expense'
     }).catch(function () { sv.disabled = false; sv.textContent = 'سجّل المصروف'; });
   };
@@ -2004,6 +2122,14 @@ async function loadLive() {
     .order('created_at', { ascending: false }).limit(100);
   CLAIMS_ON = !cres.error;
   if (!cres.error) claims = cres.data || [];
+  let notices = [], acks = [];
+  const nres = await sb.from('owner_notices').select('id, body, target_profile, created_by, created_at')
+    .order('created_at', { ascending: false }).limit(50);
+  if (!nres.error) {
+    notices = nres.data || [];
+    const ares = await sb.from('owner_notice_acks').select('notice_id');
+    if (!ares.error) acks = (ares.data || []).map(function (r) { return r.notice_id; });
+  }
   const sharesByExp = {};
   sh.forEach(function (r) { (sharesByExp[r.expense_id] = sharesByExp[r.expense_id] || []).push(r.profile_id); });
   let blocked = [];
@@ -2043,6 +2169,10 @@ async function loadLive() {
       return { id: i.id, houseId: i.house_id, profileId: i.invited_profile, name: nameOfId[i.invited_profile] };
     }),
     blocked: blocked,
+    notices: notices.map(function (n) {
+      return { id: n.id, body: n.body, target: n.target_profile, by: n.created_by, createdAt: n.created_at };
+    }),
+    acks: acks,
     claims: claims.map(function (c) {
       return { id: c.id, houseId: c.house_id, from: c.from_profile, to: c.to_profile, amount: Number(c.amount),
                status: c.status, note: c.note || '', createdAt: c.created_at, expenseId: c.expense_id };
@@ -2122,7 +2252,7 @@ function claimsCard() {
 
 async function submitExpense(o) {
   const res = await sb.rpc('add_expense', {
-    p_house: hid(), p_payer: o.payerId, p_amount: o.amount, p_category: o.cat,
+    p_house: hid(), p_payer: (o.kind === 'settlement' ? o.payerId : state.meId), p_amount: o.amount, p_category: o.cat,
     p_note: o.note, p_shares: o.shares, p_kind: o.kind || 'expense', p_spent_on: o.date
   });
   if (res.error) { toast('مقدرتش أسجل: ' + res.error.message); return; }
@@ -2200,7 +2330,7 @@ function viewMembers() {
         : '<span class="muted"><i>مظبوط</i>0 ج.م</span>';
     return '<div class="member"><span class="avatar">' + m.name.charAt(0) + '</span>' +
       '<span class="name"><b>' + m.name + '</b><span>' + (m.deleted ? 'حساب محذوف' : roleLabel(mr)) + '</span></span>' +
-      '<span class="mstats"><span class="muted"><i>دفع</i>' + money(paid[m.id] || 0) + '</span>' + stat + '</span>' +
+      (isSiteOwner ? '<span class="mstats"><span class="muted"><i>دفع</i>' + money(paid[m.id] || 0) + '</span>' + stat + '</span>' : '') +
       acts + '</div>';
   }).join('');
 
@@ -2328,6 +2458,19 @@ function wireMembers() {
 }
 
 function wireHouses() {
+  const nt = document.getElementById('nt-send');
+  if (nt) nt.onclick = async function () {
+    const body = (document.getElementById('nt-body').value || '').trim();
+    const target = document.getElementById('nt-target').value || null;
+    if (!body) { toast('اكتب الرسالة'); return; }
+    nt.disabled = true; const old = nt.textContent; nt.textContent = 'بيبعت...';
+    const res = await sb.from('owner_notices').insert({ body: body, target_profile: target, created_by: state.meId });
+    nt.disabled = false; nt.textContent = old;
+    if (res.error) { toast(arErr(res.error.message)); return; }
+    document.getElementById('nt-body').value = '';
+    toast(target ? 'اتبعتت' : 'اتبعتت لكل السكنات');
+    await loadLive(); render();
+  };
   const rp = document.getElementById('rp-go');
   if (rp) rp.onclick = async function () {
     const phone = normPhone(document.getElementById('rp-phone').value);
