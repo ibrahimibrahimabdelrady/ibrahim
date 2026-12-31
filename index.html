@@ -537,6 +537,16 @@ body{
 .noticebar .ntxt{flex:1;font-size:13.5px;line-height:1.5;word-break:break-word}
 .noticebar .btn.sm{background:var(--gold);color:var(--burgundy);box-shadow:none;white-space:nowrap;font-weight:800}
 
+ 
+.bub{position:relative}
+.bub .bdel{position:absolute;top:-7px;inset-inline-end:-7px;width:22px;height:22px;border-radius:50%;
+  border:0;background:var(--burgundy-2);color:#fff;font:600 12px/1 system-ui,sans-serif;
+  display:grid;place-items:center;box-shadow:0 2px 6px rgba(36,26,29,.22);padding:0;cursor:pointer}
+
+ 
+.iconbtn.danger{border-color:#e3c3ca;color:var(--wine);background:#fdf2f4}
+.iconbtn.danger:hover{background:#fbe6ea}
+
 </style>
 <script>
  
@@ -741,7 +751,7 @@ function normPhone(p) {
 }
 
 let route = 'auth';
-let ui = { step: 1, payerId: null, amount: '', cat: 'كهرباء', note: '', shares: [], touchedShares: false, authMode: 'login' };
+let ui = { step: 1, payerId: null, amount: '', cat: 'كهرباء', note: '', shares: [], touchedShares: false, authMode: 'login', chatDraft: '' };
 
 function go(r) {
   route = r; render(); window.scrollTo(0, 0);
@@ -757,6 +767,13 @@ function render() {
   const shell = document.querySelector('.phone');
   stopMsgTimer();
   if (shell) { shell.classList.toggle('bare', !state.meId); shell.classList.toggle('in-chat', route === 'chat'); }
+
+  if (blockedInfo) {
+    top.innerHTML = ''; bar.innerHTML = '';
+    v.className = 'view r-auth';
+    v.innerHTML = viewBlocked(); wireBlocked(); renderInstall();
+    return;
+  }
 
   if (!state.meId) {
     top.innerHTML = ''; bar.innerHTML = ''; v.className = 'view r-auth';
@@ -816,8 +833,10 @@ function topFor(r) {
     '<h1 class="grow">الرسائل</h1></div>';
   if (r === 'chat') {
     const n = membersOf(h.id).length;
+    const wipe = siteOwner()
+      ? '<button class="iconbtn danger" id="wipe-chat" aria-label="امسح المحادثة">' + ICON.trash + '</button>' : '';
     return '<div class="row"><button class="iconbtn" data-go="chats" aria-label="رجوع">' + ICON.back + '</button>' +
-      '<div class="grow"><h1>تواصل مع التيم</h1><div class="sub">' + esc(h.name) + (n ? ' · ' + n + ' أعضاء' : '') + '</div></div></div>';
+      '<div class="grow"><h1>تواصل مع التيم</h1><div class="sub">' + esc(h.name) + (n ? ' · ' + n + ' أعضاء' : '') + '</div></div>' + wipe + '</div>';
   }
   if (r === 'history') return '<h1>السجل</h1>';
   if (r === 'settle') return '<h1>التسوية</h1>';
@@ -882,6 +901,11 @@ let MESSAGES_ON = false;
 let CLAIMS_ON = false;
 let msgChannel = null;
 let msgSeq = 0;
+ 
+let blockedInfo = null;
+let blockTimer = null;
+ 
+let reloadTimer = null, reloading = false, reloadPending = false;
 
 const SUPPORT_URL = 'https://wa.me/201015482545';
 function supportLink(cls) {
@@ -965,7 +989,20 @@ function authError(m) {
   if (/password should be|password is too short/i.test(m)) return 'كلمة السر قصيرة';
   if (/rate limit|too many/i.test(m)) return 'محاولات كتير، استنى شوية وجرب تاني';
   if (/invalid.*phone|phone.*invalid/i.test(m)) return 'الرقم مش مقبول، اكتبه بالشكل 01012345678';
+  if (/banned|user is banned|موقوف/i.test(m)) return 'الحساب ده موقوف — كلّم مالك التطبيق';
   return 'حصلت مشكلة: ' + m;
+}
+
+function viewBlocked() {
+  const why = blockedInfo && blockedInfo.reason ? 'السبب: ' + esc(blockedInfo.reason) : 'المالك وقف الحساب ده.';
+  return '<div class="login-hero"><div class="logo">🏠</div><h1>حساب السكن</h1></div>' +
+    '<div class="card"><h2>حسابك موقوف</h2>' +
+    '<div class="empty center">' + why + '</div>' +
+    '<button class="btn quiet" id="bl-back" style="margin-top:10px">رجوع</button></div>';
+}
+function wireBlocked() {
+  const b = document.getElementById('bl-back');
+  if (b) b.onclick = function () { blockedInfo = null; ui.authMode = 'login'; render(); };
 }
 
 function wireAuth() {
@@ -1131,6 +1168,7 @@ const ICON = {
   chat: '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.4L3 20.5l1.6-5A8.4 8.4 0 1 1 21 11.5z"/></svg>',
   back: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
   send: '<svg viewBox="0 0 24 24"><path d="M4 12 20 4l-4 16-4.5-6.5L4 12z"/><path d="M11.5 13.5 20 4"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg>',
   support: '<svg viewBox="0 0 24 24"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.7 7.5L3.5 20.5l1.4-4.2A8.5 8.5 0 1 1 20.5 11.6z"/><path d="M9.6 8.2c.3 0 .5.2.6.4l.6 1.3c.1.2 0 .4-.1.6l-.4.5c-.1.1-.2.3-.1.5.2.4.6.9 1.1 1.4.5.5 1 .8 1.4 1 .2.1.4 0 .5-.1l.5-.5c.2-.2.4-.2.6-.1l1.3.6c.2.1.4.3.4.6 0 .8-.6 1.5-1.4 1.6-.5.1-1.1 0-1.9-.3-1.6-.6-3-1.9-3.6-3.5-.3-.8-.4-1.4-.3-1.9.1-.8.8-1.4 1.6-1.4z"/></svg>'
 };
 
@@ -1226,13 +1264,14 @@ function viewChat() {
     const cls = 'bub ' + (mine ? 'me' : 'them') + (st === 'sending' ? ' sending' : st === 'failed' ? ' failed' : '');
     const meta = st === 'sending' ? 'بيتبعت…' : st === 'failed' ? 'مش اتبعتت · دوس تبعتها تاني' : msgClock(m.createdAt);
     html += '<div class="' + cls + '"' + (st === 'failed' ? ' data-retry="' + esc(m.body) + '"' : '') + '>' +
+      (siteOwner() ? '<button class="bdel" data-delmsg="' + m.id + '" aria-label="امسح الرسالة">✕</button>' : '') +
       (mine ? '' : '<div class="bwho">' + esc(msgName(m.senderId)) + '</div>') +
       '<div class="btxt">' + esc(m.body) + '</div>' +
       '<div class="bmeta">' + meta + '</div></div>';
   });
   if (!list.length) html = '<div class="empty center">مفيش رسائل لسه. اكتب أول رسالة للسكن.</div>';
   return '<div class="chatwrap">' + html + '</div>' +
-    '<div class="composer"><input id="chat-text" type="text" maxlength="1000" placeholder="اكتب رسالة" autocomplete="off">' +
+    '<div class="composer"><input id="chat-text" type="text" maxlength="1000" placeholder="اكتب رسالة" autocomplete="off" value="' + esc(ui.chatDraft || '') + '">' +
     '<button class="sendbtn" id="chat-send" aria-label="ابعت">' + ICON.send + '</button></div>';
 }
 
@@ -1257,10 +1296,12 @@ function wireChat() {
   const btn = document.getElementById('chat-send');
   const inp = document.getElementById('chat-text');
   if (btn && inp) {
+    inp.oninput = function () { ui.chatDraft = inp.value; };
     const send = async function () {
       const body = (inp.value || '').trim();
       if (!body) { toast('اكتب الرسالة الأول'); return; }
       inp.value = '';
+      ui.chatDraft = '';
       const tmp = pushOutgoing(body);
       btn.disabled = true;
       const ok = await sendMessage(body, tmp.id);
@@ -1279,6 +1320,32 @@ function wireChat() {
       const tmp = pushOutgoing(body);
       const ok = await sendMessage(body, tmp.id);
       if (!ok) toast('لسه مش راضي يبعت — جرّب تاني');
+    };
+  });
+  const wipe = document.getElementById('wipe-chat');
+  if (wipe) wipe.onclick = async function () {
+    const n = msgsFor(hid()).length;
+    if (!n) { toast('المحادثة فاضية'); return; }
+    if (!confirm('تمسح كل رسايل المحادثة دي؟ (' + n + (n === 1 ? ' رسالة' : ' رسايل') + ')\nمش هترجع تاني.')) return;
+    wipe.disabled = true;
+    const house = hid();
+    const res = await sb.from('house_messages').delete().eq('house_id', house);
+    if (res.error) { toast('مقدرتش: ' + res.error.message); wipe.disabled = false; return; }
+    state.messages = (state.messages || []).filter(function (m) { return m.houseId !== house; });
+    render();
+    toast('المحادثة اتمسحت');
+  };
+  document.querySelectorAll('[data-delmsg]').forEach(function (b) {
+    b.onclick = async function (ev) {
+      ev.stopPropagation();
+      if (!confirm('تمسح الرسالة دي؟ مش هترجع.')) return;
+      const id = b.getAttribute('data-delmsg');
+      b.disabled = true;
+      const res = await sb.from('house_messages').delete().eq('id', id);
+      if (res.error) { toast('مقدرتش: ' + res.error.message); b.disabled = false; return; }
+      state.messages = (state.messages || []).filter(function (m) { return m.id !== id; });
+      render();
+      toast('الرسالة اتمسحت');
     };
   });
 }
@@ -1310,22 +1377,35 @@ async function sendMessage(body, tempId) {
 }
 
  
+const LIVE_TABLES = ['houses', 'house_members', 'expenses', 'expense_shares', 'invitations',
+                     'payment_claims', 'owner_notices', 'owner_notice_acks'];
+
 function startRealtime() {
   if (!sb || !sb.channel || msgChannel) return;
   try {
-    msgChannel = sb.channel('sakan_messages')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'house_messages' }, function (p) {
-        const row = p && p.new;
-        if (!row || !row.house_id) return;
-        if ((state.messages || []).some(function (m) { return m.id === row.id; })) return;
-        state.messages = (state.messages || []).concat([{
-          id: row.id, houseId: row.house_id, senderId: row.sender_id, body: row.body,
-          createdAt: row.created_at, senderName: msgName(row.sender_id)
-        }]);
-        if (route === 'chat') { markMsgsSeen(hid()); render(); scrollChatBottom(); }
-        else render();
-      })
-      .subscribe();
+    const ch = sb.channel('sakan_live');
+    LIVE_TABLES.forEach(function (t) {
+      ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, function () {
+        scheduleReload();
+      });
+    });
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'blocked_phones' }, function () {
+      scheduleReload();
+      checkBlocked();
+    });
+    ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'house_messages' }, function (p) {
+      const row = p && p.new;
+      if (!row || !row.house_id) return;
+      if ((state.messages || []).some(function (m) { return m.id === row.id; })) return;
+      state.messages = (state.messages || []).concat([{
+        id: row.id, houseId: row.house_id, senderId: row.sender_id, body: row.body,
+        createdAt: row.created_at, senderName: msgName(row.sender_id)
+      }]);
+      if (route === 'chat') { markMsgsSeen(hid()); render(); scrollChatBottom(); }
+      else render();
+    });
+    msgChannel = ch;
+    ch.subscribe();
   } catch (e) { msgChannel = null; }
 }
 
@@ -1333,6 +1413,59 @@ function stopRealtime() {
   if (!msgChannel) return;
   try { if (sb && sb.removeChannel) sb.removeChannel(msgChannel); } catch (e) {}
   msgChannel = null;
+}
+
+ 
+function scheduleReload() {
+  if (reloadTimer) clearTimeout(reloadTimer);
+  reloadTimer = setTimeout(function () { reloadTimer = null; softReload(); }, 600);
+}
+function busyTyping() {
+  if (route === 'add') return true;
+  const ae = document.activeElement;
+  return !!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName));
+}
+async function softReload() {
+  if (!state.meId) return;
+  if (busyTyping() || reloading) { reloadPending = true; return; }
+  reloading = true;
+  try { const ok = await loadLive(); if (ok) render(); } catch (e) {}
+  reloading = false;
+  if (reloadPending) { reloadPending = false; if (!busyTyping()) softReload(); }
+}
+document.addEventListener('focusout', function () {
+  setTimeout(function () { if (reloadPending && !busyTyping()) { reloadPending = false; softReload(); } }, 300);
+});
+
+ 
+async function blockStatus() {
+  if (!sb || !sb.rpc) return null;
+  try {
+    const r = await sb.rpc('my_block_status');
+    if (r.error || !r.data) return null;
+    const row = Array.isArray(r.data) ? r.data[0] : r.data;
+    return row || null;
+  } catch (e) { return null; }
+}
+async function checkBlocked() {
+  const b = await blockStatus();
+  if (b && b.blocked) { await showBlocked(b.reason); return true; }
+  return false;
+}
+async function showBlocked(reason) {
+  blockedInfo = { reason: reason || '' };
+  stopRealtime();
+  try { await sb.auth.signOut(); } catch (e) {}
+  state = emptyState();
+  route = 'blocked';
+  render();
+}
+function startBlockWatch() {
+  if (blockTimer) return;
+  blockTimer = setInterval(function () {
+    if (!sb || !state.meId || document.visibilityState !== 'visible') return;
+    checkBlocked();
+  }, 45000);
 }
 
  
@@ -2092,6 +2225,9 @@ async function loadLive() {
   if (!user) return false;
   const prof = await sb.from('profiles').select('id, display_name, contact, role').eq('id', user.id).maybeSingle();
   if (prof.error || !prof.data) { toast('مفيش بروفايل للحساب ده'); return false; }
+  const blk = await blockStatus();
+  if (blk && blk.blocked) { await showBlocked(blk.reason); return false; }
+  blockedInfo = null;
   const res = await Promise.all([
     sb.from('houses').select('id, name, created_by'),
     sb.from('house_members').select('house_id, profile_id, role'),
@@ -2113,7 +2249,7 @@ async function loadLive() {
   
   let msgs = [];
   const mres = await sb.from('house_messages').select('id, house_id, sender_id, body, created_at')
-    .order('created_at', { ascending: false }).limit(200);
+    .order('created_at', { ascending: false }).limit(400);
   MESSAGES_ON = !mres.error;
   if (!mres.error) msgs = mres.data || [];
   let claims = [];
@@ -2191,6 +2327,7 @@ async function loadLive() {
     ? keepHouse
     : ((mine && mine.houseId) || (state.houses[0] && state.houses[0].id) || null);
   startRealtime();
+  startBlockWatch();
   return true;
 }
 
@@ -2438,7 +2575,12 @@ function wireMembers() {
   });
   const dh = document.getElementById('del-house');
   if (dh) dh.onclick = async function () {
-    if (!confirm('نحذف السكن خالص؟ المصاريف والرسائل بتتمسح معاه.')) return;
+    const due = round2(settlements(hid()).reduce(function (s, t) { return s + t.amount; }, 0));
+    const tail = '\n\nالمصاريف والأرصدة والرسائل بتتمسح معاه نهائي ومش هترجع.';
+    const ask = due > 0.005
+      ? 'السكن ده فيه ' + money(due) + ' لسه مش متصفّية.\nلو مسحت السكن دلوقتي، الفلوس دي بتتمسح معاه.' + tail
+      : 'نحذف السكن خالص؟' + tail;
+    if (!confirm(ask)) return;
     dh.disabled = true;
     const res = await sb.rpc('delete_house', { p_house: hid() });
     if (res.error) { toast('مقدرتش: ' + res.error.message); dh.disabled = false; return; }
