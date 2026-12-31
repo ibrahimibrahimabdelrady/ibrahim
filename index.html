@@ -1039,7 +1039,7 @@ function topFor(r) {
   const h = currentHouse();
   if (r === 'home') {
     const who = (u && u.name) ? u.name + ' · ' + roleLabel(u.role) : '';
-    return '<div class="row"><div><h1>' + h.name + '</h1>' + (who ? '<div class="sub dsub">' + esc(who) + '</div>' : '') + '</div></div>';
+    return '<div class="row"><div><h1>' + esc(h.name) + '</h1>' + (who ? '<div class="sub dsub">' + esc(who) + '</div>' : '') + '</div></div>';
   }
   if (r === 'chats') return '<div class="row"><button class="iconbtn" data-back="home" aria-label="رجوع">' + ICON.back + '</button>' +
     '<h1 class="grow">الرسائل</h1></div>';
@@ -1336,8 +1336,8 @@ function invitesCard() {
   const list = state.invites || [];
   if (!list.length) return '';
   return '<div class="card invites"><h2>عندك دعوات</h2>' + list.map(function (i) {
-    return '<div class="transfer"><span class="who"><b>' + (i.houseName || 'سكن') + '</b>' +
-      '<div class="tiny muted">دعوة من ' + (i.fromName || 'المشرف') + '</div></span>' +
+    return '<div class="transfer"><span class="who"><b>' + esc(i.houseName || 'سكن') + '</b>' +
+      '<div class="tiny muted">دعوة من ' + esc(i.fromName || 'المشرف') + '</div></span>' +
       '<span class="row" style="gap:6px">' +
       '<button class="btn sm" data-acc="' + i.id + '">قبول</button>' +
       '<button class="btn ghost sm" data-dec="' + i.id + '">رفض</button></span></div>';
@@ -1438,8 +1438,12 @@ function settlements(hid) {
   return out;
 }
 
+function isExpense(e) { return (e.kind || 'expense') === 'expense'; }
+function houseExpenses(hid) {
+  return state.expenses.filter(function (e) { return e.houseId === hid && isExpense(e); });
+}
 function houseTotal(hid) {
-  return round2(state.expenses.filter(e => e.houseId === hid).reduce((s, e) => s + e.amount, 0));
+  return round2(houseExpenses(hid).reduce((s, e) => s + e.amount, 0));
 }
 
 let toastTimer = null;
@@ -1549,7 +1553,7 @@ function viewChats() {
       const last = list.length ? list[list.length - 1] : null;
       const un = unreadMessages(hh.id).length;
       const prev = last
-        ? ((last.senderId === state.meId ? 'انت: ' : msgName(last.senderId) + ': ') + esc(last.body))
+        ? ((last.senderId === state.meId ? 'انت: ' : esc(msgName(last.senderId)) + ': ') + esc(last.body))
         : 'مفيش رسائل لسه';
       return '<button class="chatrow' + (un ? ' unread' : '') + '" data-open-chat="' + hh.id + '">' +
         '<span class="cav">' + ICON.people + '</span>' +
@@ -2093,8 +2097,8 @@ function viewHome() {
   const membersHtml = rows.map(function (r) {
     const cls = r.net > 0.005 ? 'pos' : r.net < -0.005 ? 'neg' : 'muted';
     const label = r.net > 0.005 ? 'ليه ' + money(r.net) : r.net < -0.005 ? 'عليه ' + money(-r.net) : 'متصافي';
-    return '<div class="member"><span class="avatar">' + r.name.charAt(0) + '</span>' +
-      '<span class="name"><b>' + r.name + (r.id === u.id ? ' (انت)' : '') + '</b><span>' + roleLabel(r.role) + '</span></span>' +
+    return '<div class="member"><span class="avatar">' + esc(r.name).charAt(0) + '</span>' +
+      '<span class="name"><b>' + esc(r.name) + (r.id === u.id ? ' (انت)' : '') + '</b><span>' + roleLabel(r.role) + '</span></span>' +
       '<span class="money ' + cls + '">' + label + '</span></div>';
   }).join('');
   const hero = !mine
@@ -2108,7 +2112,7 @@ function viewHome() {
   const v1 = mine ? money(total) : rows.length;
   return errCard + claimsCard() + invitesCard() + '<div class="card hero">' + hero +
     '<div class="split"><div><div class="k">' + k1 + '</div><div class="v">' + v1 + '</div></div>' +
-    '<div><div class="k">عدد المصاريف</div><div class="v">' + state.expenses.filter(function (e) { return e.houseId === hid(); }).length + '</div></div></div></div>' +
+    '<div><div class="k">عدد المصاريف</div><div class="v">' + houseExpenses(hid()).length + '</div></div></div></div>' +
     myBalancesCard() +
     (siteOwner() ? '<div class="card"><h2>كل واحد فين</h2>' + membersHtml + '</div>' : '') +
     '<button class="btn quiet" data-go="newhouse" style="width:100%">سكن جديد</button>';
@@ -2118,7 +2122,7 @@ let logFilter = { month: 'all', person: 'all', q: '' };
 
 function logMonths() {
   const set = {};
-  state.expenses.filter(function (e) { return e.houseId === hid(); }).forEach(function (e) {
+  houseExpenses(hid()).forEach(function (e) {
     const m = monthOf(e.date); if (m) set[m] = 1;
   });
   return Object.keys(set).sort().reverse();
@@ -2128,6 +2132,7 @@ function logFiltered() {
   const q = (logFilter.q || '').trim().toLowerCase();
   return state.expenses.filter(function (e) {
     if (e.houseId !== hid()) return false;
+    if (!isExpense(e)) return false;
     if (logFilter.month !== 'all' && monthOf(e.date) !== logFilter.month) return false;
     if (logFilter.person !== 'all') {
       const involved = e.payerId === logFilter.person || (e.shares || []).indexOf(logFilter.person) > -1;
@@ -2167,8 +2172,8 @@ function logRowsHtml(list) {
       ? ' <button class="rcpt" data-rcpt="' + esc(e.receiptPath) + '">صورة الفاتورة</button>' : '';
     const canDel = siteOwner() || e.createdBy === meId;
     const del = canDel ? '<button class="xdel" data-delexp="' + e.id + '" aria-label="امسح المصروف">' + ICON.close + '</button>' : '';
-    return '<div class="exp' + (isNew ? ' isnew' : '') + '"><span class="ic">' + catIcon(e.cat) + '</span><div class="b"><b>' + e.cat + ' — ' + e.note + ' ' + tag + '</b>' +
-      '<div>' + nameOf(e.payerId) + ' دفع · على ' + n + (n === 1 ? ' فرد' : ' أفراد') + ' · ' + wdLabel(e.date) + rcpt + '</div></div>' +
+    return '<div class="exp' + (isNew ? ' isnew' : '') + '"><span class="ic">' + catIcon(e.cat) + '</span><div class="b"><b>' + esc(e.cat) + ' — ' + esc(e.note) + ' ' + tag + '</b>' +
+      '<div>' + esc(nameOf(e.payerId)) + ' دفع · على ' + n + (n === 1 ? ' فرد' : ' أفراد') + ' · ' + wdLabel(e.date) + rcpt + '</div></div>' +
       moneyCell + del + '</div>';
   }).join('');
   const houseSum = round2(list.reduce(function (a, e) { return a + e.amount; }, 0));
@@ -2182,7 +2187,7 @@ function logRowsHtml(list) {
 }
 
 function viewHistory() {
-  const all = state.expenses.filter(function (e) { return e.houseId === hid(); });
+  const all = houseExpenses(hid());
   if (!all.length) return loadErrCard() + '<div class="card"><div class="empty">مفيش مصاريف لسه. اضغط إضافة وابدأ.</div></div>';
 
   const months = logMonths();
@@ -2212,7 +2217,7 @@ function viewHistory() {
 function exportMonth() {
   const h = currentHouse();
   const mk = logFilter.month !== 'all' ? logFilter.month : currentMonth();
-  const list = state.expenses.filter(function (e) { return e.houseId === hid() && monthOf(e.date) === mk; })
+  const list = state.expenses.filter(function (e) { return e.houseId === hid() && isExpense(e) && monthOf(e.date) === mk; })
     .slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   if (!list.length) { toast('مفيش مصاريف في الشهر ده'); return null; }
   return { h: h, mk: mk, list: list };
@@ -2323,7 +2328,7 @@ function viewSettle() {
         const act = pc
           ? '<span class="chip wait">مستني تأكيد</span>'
           : '<button class="btn ghost sm" data-settle="' + x.i + '">تم السداد</button>';
-        return '<div class="transfer"><span class="who"><b>' + nameOf(t.from) + '</b> يدفع لـ <b>' + nameOf(t.to) + '</b>' +
+        return '<div class="transfer"><span class="who"><b>' + esc(nameOf(t.from)) + '</b> يدفع لـ <b>' + esc(nameOf(t.to)) + '</b>' +
           '<div class="amt">' + money(t.amount) + '</div></span>' + act + '</div>';
       }).join('') +
       '</div>'
@@ -2333,8 +2338,8 @@ function viewSettle() {
     .sort(function (a, b) { return b.net - a.net; }).map(function (r) {
     const cls = r.net > 0.005 ? 'pos' : r.net < -0.005 ? 'neg' : 'muted';
     const label = r.net > 0.005 ? 'ليه ' + money(r.net) : r.net < -0.005 ? 'عليه ' + money(-r.net) : 'متصافي';
-    return '<div class="member"><span class="avatar">' + r.name.charAt(0) + '</span>' +
-      '<span class="name"><b>' + r.name + (r.id === u.id ? ' (انت)' : '') + '</b><span>' + roleLabel(r.role) + '</span></span>' +
+    return '<div class="member"><span class="avatar">' + esc(r.name).charAt(0) + '</span>' +
+      '<span class="name"><b>' + esc(r.name) + (r.id === u.id ? ' (انت)' : '') + '</b><span>' + roleLabel(r.role) + '</span></span>' +
       '<span class="money ' + cls + '">' + label + '</span></div>';
   }).join('');
   const netCard = '<div class="card"><h2>الأرصدة</h2>' + netRows + '</div>';
@@ -2357,7 +2362,7 @@ function myBalancesCard() {
   const inSum = round2(toMe.reduce(function (a, t) { return a + t.amount; }, 0));
   const outSum = round2(fromMe.reduce(function (a, t) { return a + t.amount; }, 0));
   const row = function (name, amount, cls, wait) {
-    return '<div class="balrow"><span class="nm">' + name + '</span>' +
+    return '<div class="balrow"><span class="nm">' + esc(name) + '</span>' +
       (wait ? '<span class="chip wait">مستني تأكيد</span>' : '') +
       '<span class="money ' + cls + '">' + money(amount) + '</span></div>';
   };
@@ -2390,9 +2395,9 @@ function payHistoryCard() {
   const rows = list.map(function (e) {
     const toId = (e.shares && e.shares[0]) || null;
     let who;
-    if (e.payerId === state.meId) who = 'دفعت لـ <b>' + nameOf(toId) + '</b>';
-    else if (toId === state.meId) who = '<b>' + nameOf(e.payerId) + '</b> دفعلك';
-    else who = '<b>' + nameOf(e.payerId) + '</b> دفع لـ <b>' + nameOf(toId) + '</b>';
+    if (e.payerId === state.meId) who = 'دفعت لـ <b>' + esc(nameOf(toId)) + '</b>';
+    else if (toId === state.meId) who = '<b>' + esc(nameOf(e.payerId)) + '</b> دفعلك';
+    else who = '<b>' + esc(nameOf(e.payerId)) + '</b> دفع لـ <b>' + esc(nameOf(toId)) + '</b>';
     return '<div class="payrow"><span class="who">' + who + '</span>' +
       '<span class="when">' + wdLabel(e.date) + '</span>' +
       '<span class="money">' + money(e.amount) + '</span></div>';
@@ -2409,8 +2414,8 @@ function myHousesCard() {
   return '<div class="card"><h2>سكناتي (' + mine.length + ')</h2>' + mine.map(function (h) {
     const on = cur && cur.id === h.id;
     const role = (state.memberships.find(function (x) { return x.houseId === h.id && x.profileId === state.meId; }) || {}).role;
-    return '<div class="member"><span class="avatar">' + h.name.charAt(0) + '</span>' +
-      '<span class="name"><b>' + h.name + '</b><span>' + roleLabel(role || 'member') + '</span></span>' +
+    return '<div class="member"><span class="avatar">' + esc(h.name).charAt(0) + '</span>' +
+      '<span class="name"><b>' + esc(h.name) + '</b><span>' + roleLabel(role || 'member') + '</span></span>' +
       (on ? '<span class="chip">مفتوح</span>' : '<button class="btn quiet sm" data-switch="' + h.id + '">افتح</button>') + '</div>';
   }).join('') + '</div>';
 }
@@ -2472,8 +2477,8 @@ function viewAccount() {
   const u = me();
   const contact = state.profile ? state.profile.contact : '';
   return '<div class="card"><h2>بياناتي</h2>' +
-      '<div class="member"><span class="avatar">' + (u ? u.name.charAt(0) : '؟') + '</span>' +
-      '<span class="name"><b>' + (u ? u.name : '') + '</b><span dir="ltr">' + contact + '</span></span></div></div>' +
+      '<div class="member"><span class="avatar">' + (u ? esc(u.name).charAt(0) : '؟') + '</span>' +
+      '<span class="name"><b>' + (u ? esc(u.name) : '') + '</b><span dir="ltr">' + esc(contact) + '</span></span></div></div>' +
     '<div class="card"><h2>كلمة السر</h2>' +
       '<div class="field"><label>كلمة السر الجديدة</label><input id="pw-new" type="password" dir="ltr" autocomplete="new-password" placeholder="٦ حروف على الأقل"></div>' +
       '<button class="btn" id="pw-go">غيّر كلمة السر</button></div>' +
@@ -2547,7 +2552,7 @@ function viewOwner() {
     '<div class="card"><h2>رسالة من المالك</h2>' +
     '<div class="field"><label>تبعت لمين</label><select id="nt-target"><option value="">كل السكنات</option>' +
       state.members.filter(function (m) { return !m.deleted && m.id !== state.meId; }).map(function (m) {
-        return '<option value="' + m.id + '">' + m.name + '</option>';
+        return '<option value="' + m.id + '">' + esc(m.name) + '</option>';
       }).join('') + '</select></div>' +
     '<div class="field"><label>الرسالة</label><textarea id="nt-body" rows="2" maxlength="500" style="width:100%;padding:12px 14px;border:1.5px solid #e6ded6;border-radius:10px;font:inherit;font-size:15px;background:#fff"></textarea></div>' +
     '<button class="btn" id="nt-send">ابعت</button></div>' +
@@ -2560,8 +2565,8 @@ function viewOwner() {
     ((state.blocked && state.blocked.length)
       ? state.blocked.map(function (b) {
           return '<div class="member"><span class="avatar">' + ICON.ban + '</span>' +
-            '<span class="name"><b dir="ltr">' + b.phone + '</b><span>' + (b.reason || 'محظور') + '</span></span>' +
-            '<button class="btn quiet sm" data-unblock="' + b.phone + '">فك الحظر</button></div>';
+            '<span class="name"><b dir="ltr">' + esc(b.phone) + '</b><span>' + esc(b.reason || 'محظور') + '</span></span>' +
+            '<button class="btn quiet sm" data-unblock="' + esc(b.phone) + '">فك الحظر</button></div>';
         }).join('')
       : '<div class="empty">مفيش أرقام محظورة.</div>') +
     '<div class="field"><label>رقم الموبايل</label><input id="bl-phone" type="tel" inputmode="tel" dir="ltr" placeholder="01012345678"></div>' +
@@ -2790,7 +2795,7 @@ function viewAdd() {
 
   const onePick = mode === 'one'
     ? '<div class="pick two" style="margin-bottom:12px">' + ms.map(function (m) {
-        return '<button data-one="' + m.id + '" class="' + (ui.oneId === m.id ? 'on' : '') + '">' + m.name + '</button>';
+        return '<button data-one="' + m.id + '" class="' + (ui.oneId === m.id ? 'on' : '') + '">' + esc(m.name) + '</button>';
       }).join('') + '</div>'
     : '';
 
@@ -2803,10 +2808,10 @@ function viewAdd() {
     splitLine = 'على <b>' + shares.length + '</b> ' + (shares.length === 1 ? 'فرد' : 'أفراد') +
       ' · كل واحد <b>' + money(base) + '</b>' + (rem > 0 ? ' <span class="muted">(+' + rem + ' قرش على أول واحد)</span>' : '');
   } else if (mode === 'one') {
-    splitLine = oneName ? 'الحساب كله على <b>' + oneName + '</b> · <b>' + money(amt) + '</b>' : 'اختار مين عليه المصروف';
+    splitLine = oneName ? 'الحساب كله على <b>' + esc(oneName) + '</b> · <b>' + money(amt) + '</b>' : 'اختار مين عليه المصروف';
   }
 
-  const summary = '<div class="summary"><b>' + nameOf(ui.payerId) + '</b> دفع <b>' + money(amt) + '</b> — ' + ui.cat +
+  const summary = '<div class="summary"><b>' + esc(nameOf(ui.payerId)) + '</b> دفع <b>' + money(amt) + '</b> — ' + ui.cat +
     '<br>' + splitLine +
     (ui.note ? '<br><span class="muted">' + esc(ui.note) + '</span>' : '') + '</div>';
 
@@ -3134,6 +3139,7 @@ function arErr(m) {
 
 async function requestSettlement(from, to, amount) {
   if (!CLAIMS_ON) {
+    if (from !== state.meId) { toast('السداد اللي دفعه غيرك لازم يسجله هو من حسابه'); return; }
     return submitExpense({
       payerId: from, amount: amount, cat: 'تسوية',
       note: 'تسوية مع ' + nameOf(to), date: today(), shares: [to], kind: 'settlement'
@@ -3161,13 +3167,13 @@ function claimsCard() {
   const outList = list.filter(function (c) { return c.from === state.meId; });
   if (!inList.length && !outList.length) return '';
   const rows = inList.map(function (c) {
-    return '<div class="claim in"><span class="avatar">' + nameOf(c.from).charAt(0) + '</span>' +
-      '<span class="name"><b>' + nameOf(c.from) + '</b><span>بيقول إنه دفعلك ' + money(c.amount) + '</span></span>' +
+    return '<div class="claim in"><span class="avatar">' + esc(nameOf(c.from)).charAt(0) + '</span>' +
+      '<span class="name"><b>' + esc(nameOf(c.from)) + '</b><span>بيقول إنه دفعلك ' + money(c.amount) + '</span></span>' +
       '<span class="cact"><button class="btn sm" data-claim="' + c.id + '" data-yes="1">استلمت</button>' +
       '<button class="btn quiet sm" data-claim="' + c.id + '" data-yes="0">مستلمتش</button></span></div>';
   }).concat(outList.map(function (c) {
-    return '<div class="claim out"><span class="avatar">' + nameOf(c.to).charAt(0) + '</span>' +
-      '<span class="name"><b>مستني ' + nameOf(c.to) + '</b><span>يبص على سداد ' + money(c.amount) + '</span></span>' +
+    return '<div class="claim out"><span class="avatar">' + esc(nameOf(c.to)).charAt(0) + '</span>' +
+      '<span class="name"><b>مستني ' + esc(nameOf(c.to)) + '</b><span>يبص على سداد ' + money(c.amount) + '</span></span>' +
       '<span class="chip wait">مستني رد</span></div>';
   })).join('');
   const title = inList.length ? 'طلبات سداد مستنية تأكيدك' : 'طلبات سداد بعتتها';
@@ -3176,7 +3182,7 @@ function claimsCard() {
 
 async function submitExpense(o) {
   const res = await sb.rpc('add_expense', {
-    p_house: hid(), p_payer: (o.kind === 'settlement' ? o.payerId : state.meId), p_amount: o.amount, p_category: o.cat,
+    p_house: hid(), p_payer: state.meId, p_amount: o.amount, p_category: o.cat,
     p_note: o.note, p_shares: o.shares, p_kind: o.kind || 'expense', p_spent_on: o.date
   });
   if (res.error) { toast('مقدرتش أسجل: ' + res.error.message); return; }
@@ -3241,7 +3247,7 @@ function viewMembers() {
           : '<button class="btn ghost sm" data-promote="' + m.id + '">خلّيه مشرف</button>') +
         '<button class="btn quiet sm" data-remove="' + m.id + '">شيله</button>' +
         (isSiteOwner
-          ? '<button class="btn quiet sm" data-block="' + (m.contact || '') + '">حظر</button>' +
+          ? '<button class="btn quiet sm" data-block="' + esc(m.contact || '') + '">حظر</button>' +
             '<button class="btn quiet sm" data-delacc="' + m.id + '">حذف الحساب</button>'
           : '') +
         '</span>';
@@ -3252,8 +3258,8 @@ function viewMembers() {
       : net > 0.005
         ? '<span class="pos"><i>ليه</i>' + money(net) + '</span>'
         : '<span class="muted"><i>مظبوط</i>0 ج.م</span>';
-    return '<div class="member"><span class="avatar">' + m.name.charAt(0) + '</span>' +
-      '<span class="name"><b>' + m.name + '</b><span>' + (m.deleted ? 'حساب محذوف' : roleLabel(mr)) + '</span></span>' +
+    return '<div class="member"><span class="avatar">' + esc(m.name).charAt(0) + '</span>' +
+      '<span class="name"><b>' + esc(m.name) + '</b><span>' + (m.deleted ? 'حساب محذوف' : roleLabel(mr)) + '</span></span>' +
       (isSiteOwner ? '<span class="mstats"><span class="muted"><i>دفع</i>' + money(paid[m.id] || 0) + '</span>' + stat + '</span>' : '') +
       acts + '</div>';
   }).join('');
@@ -3261,8 +3267,8 @@ function viewMembers() {
   const pend = (state.sentInvites || []).filter(function (i) { return i.houseId === h.id; });
   const pendHtml = pend.length
     ? '<div class="card"><h2>دعوات مستنية</h2>' + pend.map(function (i) {
-        return '<div class="member"><span class="avatar">' + (i.name || '؟').charAt(0) + '</span>' +
-          '<span class="name"><b>' + (i.name || '؟') + '</b><span>مستني يرد</span></span>' +
+        return '<div class="member"><span class="avatar">' + esc(i.name || '؟').charAt(0) + '</span>' +
+          '<span class="name"><b>' + esc(i.name || '؟') + '</b><span>مستني يرد</span></span>' +
           '<button class="btn quiet sm" data-revoke="' + i.id + '">الغي</button></div>';
       }).join('') + '</div>'
     : '';
