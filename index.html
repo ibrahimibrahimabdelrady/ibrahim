@@ -1445,6 +1445,9 @@ function houseExpenses(hid) {
 function houseTotal(hid) {
   return round2(houseExpenses(hid).reduce((s, e) => s + e.amount, 0));
 }
+function houseRemaining(hid) {
+  return round2(computeBalances(hid).reduce(function (s, r) { return s + (r.net > 0.005 ? r.net : 0); }, 0));
+}
 
 let toastTimer = null;
 function toast(msg) {
@@ -2092,7 +2095,7 @@ function viewHome() {
   const errCard = loadErrCard();
   const rows = computeBalances(hid());
   const mine = rows.find(function (r) { return r.id === u.id; });
-  const total = houseTotal(hid());
+  const total = houseRemaining(hid());
   const st = settlements(hid());
   const membersHtml = rows.map(function (r) {
     const cls = r.net > 0.005 ? 'pos' : r.net < -0.005 ? 'neg' : 'muted';
@@ -2102,13 +2105,13 @@ function viewHome() {
       '<span class="money ' + cls + '">' + label + '</span></div>';
   }).join('');
   const hero = !mine
-    ? '<div class="label">إجمالي مصاريف السكن</div><div class="big">' + money(total) + '</div>'
+    ? '<div class="label">المتبقي في السكن</div><div class="big">' + money(total) + '</div>'
     : mine.net > 0.005
       ? '<div class="label">ليك عند السكن</div><div class="big">' + money(mine.net) + '</div>'
       : mine.net < -0.005
         ? '<div class="label">عليك للسكن</div><div class="big">' + money(-mine.net) + '</div>'
         : '<div class="label">حسابك</div><div class="big">متصافي</div>';
-  const k1 = mine ? 'إجمالي مصاريف السكن' : 'عدد الأفراد';
+  const k1 = mine ? 'المتبقي في السكن' : 'عدد الأفراد';
   const v1 = mine ? money(total) : rows.length;
   return errCard + claimsCard() + invitesCard() + '<div class="card hero">' + hero +
     '<div class="split"><div><div class="k">' + k1 + '</div><div class="v">' + v1 + '</div></div>' +
@@ -2538,20 +2541,25 @@ function wireAccount() {
 function viewOwner() {
   const rows = state.houses.map(function (h) {
     const ms = membersOf(h.id);
-    const total = houseTotal(h.id);
+    const total = houseRemaining(h.id);
+    const spent = houseTotal(h.id);
     const open = settlements(h.id).length;
     return '<div class="housewrap">' +
       '<div class="house" data-open-house="' + h.id + '" style="cursor:pointer"><span class="avatar">' + catIcon('إيجار') + '</span>' +
       '<div class="b"><b>' + esc(h.name) + '</b><div>' + ms.length + ' أفراد · مشرف: ' + esc(nameOf(h.supervisorId)) + '</div></div>' +
-      '<div class="center"><div class="money">' + money(total) + '</div><div class="tiny muted">' + (open ? open + ' تحويل مفتوح' : 'متصافي') + '</div></div></div>' +
+      '<div class="center"><div class="money">' + money(total) + '</div>' +
+      '<div class="tiny muted">اتصرف ' + money(spent) + '</div>' +
+      '<div class="tiny muted">' + (open ? open + ' تحويل مفتوح' : 'متصافي') + '</div></div></div>' +
       '<div class="housebtns">' +
         '<button class="btn quiet sm" data-open-chat="' + h.id + '">المحادثة</button>' +
         '<button class="btn quiet sm" data-open-members="' + h.id + '">الأعضاء</button>' +
       '</div></div>';
   }).join('');
-  const grand = state.houses.reduce(function (s, h) { return s + houseTotal(h.id); }, 0);
-  return '<div class="card hero"><div class="label">إجمالي كل السكنات</div><div class="big">' + money(grand) + '</div>' +
-    '<div class="split"><div><div class="k">سكنات</div><div class="v">' + state.houses.length + '</div></div>' +
+  const grand = round2(state.houses.reduce(function (s, h) { return s + houseRemaining(h.id); }, 0));
+  const spentAll = round2(state.houses.reduce(function (s, h) { return s + houseTotal(h.id); }, 0));
+  return '<div class="card hero"><div class="label">المتبقي في كل السكنات</div><div class="big">' + money(grand) + '</div>' +
+    '<div class="split"><div><div class="k">إجمالي اللي اتصرف</div><div class="v">' + money(spentAll) + '</div></div>' +
+    '<div><div class="k">سكنات</div><div class="v">' + state.houses.length + '</div></div>' +
     '<div><div class="k">أفراد</div><div class="v">' + state.members.length + '</div></div></div></div>' +
     '<div class="card"><h2>السكنات</h2>' + rows + '</div>' +
     '<div class="card"><h2>مين معاه التطبيق</h2>' +
