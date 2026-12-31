@@ -762,12 +762,56 @@ function normPhone(p) {
 let route = 'auth';
 let ui = { step: 1, payerId: null, amount: '', cat: 'كهرباء', note: '', shares: [], touchedShares: false, authMode: 'login', chatDraft: '' };
 
-function go(r) {
+ 
+const KNOWN_ROUTES = ['home', 'history', 'settle', 'members', 'owner', 'account',
+                      'chat', 'chats', 'add', 'newhouse', 'nohouse', 'auth', 'blocked'];
+function depthNow() {
+  try { return (history.state && typeof history.state.d === 'number') ? history.state.d : 0; }
+  catch (e) { return 0; }
+}
+function hashNow() {
+  return (location.hash || '').replace('#', '');
+}
+function pushRoute(mode) {
+  if (!window.history || !history.pushState) return;
+  try {
+    const st = { r: route, d: mode === 'push' ? depthNow() + 1 : depthNow() };
+    const url = location.pathname + location.search + '#' + route;
+    if (mode === 'push') history.pushState(st, '', url);
+    else if (location.hash !== '#' + route || !history.state || history.state.r !== route) {
+      history.replaceState(st, '', url);
+    }
+  } catch (e) {}
+}
+function bootRoute() {
+  if (!window.history || !history.replaceState) return;
+  try { history.replaceState({ r: route, d: 0 }, '', location.pathname + location.search + '#' + route); } catch (e) {}
+}
+function go(r, mode) {
   route = r; render(); window.scrollTo(0, 0);
+  pushRoute(mode === 'replace' ? 'replace' : 'push');
   if (r === 'chat' || r === 'chats') {
     refreshMessages().then(function (ok) { if (ok) render(); }).catch(function () {});
   }
 }
+function goBack(fallback) {
+  if (depthNow() > 0) { try { history.back(); return; } catch (e) {} }
+  go(fallback || 'home', 'replace');
+}
+function routeFromHash() {
+  const h = hashNow();
+  return KNOWN_ROUTES.indexOf(h) > -1 ? h : '';
+}
+window.addEventListener('popstate', function (e) {
+  if (!state.meId) return;
+  const r = (e.state && e.state.r) || routeFromHash() || 'home';
+  route = KNOWN_ROUTES.indexOf(r) > -1 ? r : 'home';
+  render();
+  window.scrollTo(0, 0);
+  if (route === 'chat' || route === 'chats') {
+    refreshMessages().then(function (ok) { if (ok) render(); }).catch(function () {});
+  }
+});
 
 function render() {
   const v = document.getElementById('view');
@@ -837,13 +881,13 @@ function topFor(r) {
   const u = me();
   const h = currentHouse();
   if (r === 'home') return '<div class="row"><div><h1>' + h.name + '</h1></div><button class="btn quiet sm" data-logout>خروج</button></div>';
-  if (r === 'chats') return '<div class="row"><button class="iconbtn" data-go="home" aria-label="رجوع">' + ICON.back + '</button>' +
+  if (r === 'chats') return '<div class="row"><button class="iconbtn" data-back="home" aria-label="رجوع">' + ICON.back + '</button>' +
     '<h1 class="grow">الرسائل</h1></div>';
   if (r === 'chat') {
     const n = membersOf(h.id).length;
     const wipe = siteOwner()
       ? '<button class="iconbtn danger" id="wipe-chat" aria-label="امسح المحادثة">' + ICON.trash + '</button>' : '';
-    return '<div class="row"><button class="iconbtn" data-go="chats" aria-label="رجوع">' + ICON.back + '</button>' +
+    return '<div class="row"><button class="iconbtn" data-back="chats" aria-label="رجوع">' + ICON.back + '</button>' +
       '<div class="grow"><h1>تواصل مع التيم</h1><div class="sub">' + esc(h.name) + (n ? ' · ' + n + ' أعضاء' : '') + '</div></div>' + wipe + '</div>';
   }
   if (r === 'history') return '<h1>السجل</h1>';
@@ -965,9 +1009,13 @@ function wireTabs() {
   document.querySelectorAll('[data-go]').forEach(function (b) {
     b.onclick = function () {
       const r = b.getAttribute('data-go');
+      const inBar = !!(b.closest && b.closest('#tabbar'));
       if (r === 'add') startAdd();
-      else go(r);
+      else go(r, inBar ? 'replace' : 'push');
     };
+  });
+  document.querySelectorAll('[data-back]').forEach(function (b) {
+    b.onclick = function () { goBack(b.getAttribute('data-back')); };
   });
 }
 
@@ -1493,6 +1541,7 @@ async function showBlocked(reason) {
   state = emptyState();
   route = 'blocked';
   render();
+  bootRoute();
 }
 function startBlockWatch() {
   if (blockTimer) return;
@@ -2076,7 +2125,7 @@ function wireCommon() {
     b.onclick = function () {
       sb.auth.signOut().then(function () {
         stopRealtime();
-        state = emptyState(); ui.authMode = 'login'; route = 'auth'; render();
+        state = emptyState(); ui.authMode = 'login'; route = 'auth'; render(); bootRoute();
       });
     };
   });
@@ -2112,7 +2161,7 @@ function startAdd() {
     splitMode: 'house', oneId: null,
     shares: ms.map(function (m) { return m.id; })
   };
-  go('add');
+  go('add', 'push');
 }
 
 function viewAdd() {
@@ -2186,7 +2235,7 @@ function esc(s) {
 function wireAdd() {
   const v = document.getElementById('view');
   const cancel = document.querySelector('[data-cancel]');
-  if (cancel) cancel.onclick = function () { go('home'); };
+  if (cancel) cancel.onclick = function () { goBack('home'); };
 
   v.querySelectorAll('[data-cat]').forEach(function (b) {
     b.onclick = function () { ui.cat = b.getAttribute('data-cat'); render(); };
@@ -2256,8 +2305,12 @@ function wireAdd() {
 async function startSession() {
   const ok = await loadLive();
   if (!ok) return;
-  route = !state.houses.length ? 'nohouse' : (state.profile && state.profile.role === 'owner' ? 'owner' : 'home');
+  const want = routeFromHash();
+  route = !state.houses.length ? 'nohouse'
+        : (want && want !== 'auth' && want !== 'blocked' ? want
+           : (state.profile && state.profile.role === 'owner' ? 'owner' : 'home'));
   render();
+  bootRoute();
 }
 
 async function initLive(hash) {
@@ -2272,9 +2325,10 @@ async function initLive(hash) {
   const ok = await loadLive();
   if (!ok) { route = 'auth'; render(); return; }
   if (!state.houses.length) route = 'home';
-  else if (['home', 'history', 'settle', 'members', 'owner', 'account'].indexOf(hash) > -1) route = hash;
+  else if (KNOWN_ROUTES.indexOf(hash) > -1) route = hash;
   else route = state.profile && state.profile.role === 'owner' ? 'owner' : 'home';
   render();
+  bootRoute();
 }
 
 async function loadLive() {
