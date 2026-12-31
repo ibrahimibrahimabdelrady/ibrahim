@@ -556,6 +556,29 @@ body{
 .errbox{margin-top:6px;padding:10px 12px;border-radius:10px;background:#fdeced;border:1px solid #e9a7b1;
   color:#7a1f2c;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-word;text-align:left}
 
+ 
+.topbar .acts{display:flex;align-items:center;gap:8px}
+.topbar .acts .iconbtn{background:#fff}
+.tabbar button .dot{position:absolute;top:2px;inset-inline-end:calc(50% - 18px);background:var(--wine);color:#fff;
+  min-width:17px;height:17px;border-radius:9px;font-size:10px;display:grid;place-items:center;font-weight:700;padding:0 4px}
+ 
+.tabbar button{height:56px;justify-content:center;gap:4px;padding:6px 2px}
+.tabbar button span{font-size:10.5px}
+.tabbar .add{margin-top:-20px}
+.tabbar .add .circle{box-shadow:0 8px 18px rgba(201,162,39,.42), 0 0 0 5px rgba(253,247,238,.95)}
+.tabbar button.on{background:rgba(107,29,47,.07);border-radius:12px}
+
+ 
+.housewrap{padding:12px 0;border-bottom:1px solid var(--line)}
+.housewrap:last-child{border-bottom:0}
+.housewrap .house{padding:0;border-bottom:0}
+.housebtns{display:flex;gap:8px;margin-top:9px}
+.housebtns .btn{flex:1;padding:7px 8px;font-size:12.5px}
+
+ 
+.chip.live{background:rgba(107,29,47,.10);color:var(--burgundy);border-color:transparent;font-weight:700}
+.since{font-size:12px;color:var(--muted);white-space:nowrap}
+
 </style>
 <script>
  
@@ -701,6 +724,7 @@ if (PWA_ON) initPWA();
 
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState !== 'visible' || !sb || !state.meId) return;
+  touchPresence();
   loadLive().then(function (ok) { if (ok) render(); }).catch(function () {});
 });
 
@@ -763,7 +787,7 @@ let route = 'auth';
 let ui = { step: 1, payerId: null, amount: '', cat: 'كهرباء', note: '', shares: [], touchedShares: false, authMode: 'login', chatDraft: '' };
 
  
-const KNOWN_ROUTES = ['home', 'history', 'settle', 'members', 'owner', 'account',
+const KNOWN_ROUTES = ['home', 'history', 'settle', 'members', 'owner', 'account', 'online',
                       'chat', 'chats', 'add', 'newhouse', 'nohouse', 'auth', 'blocked'];
 function depthNow() {
   try { return (history.state && typeof history.state.d === 'number') ? history.state.d : 0; }
@@ -865,6 +889,8 @@ function render() {
   else if (route === 'settle') v.innerHTML = viewSettle();
   else if (route === 'members') v.innerHTML = viewMembers();
   else if (route === 'owner') v.innerHTML = viewOwner();
+  else if (route === 'online' && siteOwner()) v.innerHTML = viewOnline();
+  else if (route === 'online') { route = 'home'; v.innerHTML = viewHome(); }
   else if (route === 'account') v.innerHTML = viewAccount();
   else if (route === 'newhouse') v.innerHTML = viewNewHouse();
   else v.innerHTML = viewHome();
@@ -875,12 +901,13 @@ function render() {
   if (route === 'history') markLogSeen(hid());   
   if (route === 'chat') { markMsgsSeen(hid()); scrollChatBottom(); }
   if (route === 'chats' || route === 'chat') startMsgTimer();
+  if (route === 'online') startOnlineTimer(); else stopOnlineTimer();
 }
 
 function topFor(r) {
   const u = me();
   const h = currentHouse();
-  if (r === 'home') return '<div class="row"><div><h1>' + h.name + '</h1></div><button class="btn quiet sm" data-logout>خروج</button></div>';
+  if (r === 'home') return '<div class="row"><div><h1>' + h.name + '</h1></div>' + headerActs() + '</div>';
   if (r === 'chats') return '<div class="row"><button class="iconbtn" data-back="home" aria-label="رجوع">' + ICON.back + '</button>' +
     '<h1 class="grow">الرسائل</h1></div>';
   if (r === 'chat') {
@@ -890,15 +917,18 @@ function topFor(r) {
     return '<div class="row"><button class="iconbtn" data-back="chats" aria-label="رجوع">' + ICON.back + '</button>' +
       '<div class="grow"><h1>تواصل مع التيم</h1><div class="sub">' + esc(h.name) + (n ? ' · ' + n + ' أعضاء' : '') + '</div></div>' + wipe + '</div>';
   }
-  if (r === 'history') return '<h1>السجل</h1>';
-  if (r === 'settle') return '<h1>التسوية</h1>';
+  if (r === 'history') return '<div class="row"><h1 class="grow">السجل</h1>' + headerActs() + '</div>';
+  if (r === 'settle') return '<div class="row"><h1 class="grow">التسوية</h1>' + headerActs() + '</div>';
   if (r === 'members') {
     const can = canInviteHere();
     return '<div class="row"><h1>أعضاء السكن</h1>' +
       (can ? '<button class="btn sm" id="top-add-member">+ عضو</button>' : '') + '</div>';
   }
-  if (r === 'owner') return '<h1>كل السكنات</h1>';
-  if (r === 'account') return '<h1>حسابي</h1>';
+  if (r === 'owner') return '<div class="row"><h1 class="grow">كل السكنات</h1>' + headerActs() + '</div>';
+  if (r === 'online') return '<div class="row"><button class="iconbtn" data-back="owner" aria-label="رجوع">' + ICON.back + '</button>' +
+    '<h1 class="grow">مين معاه التطبيق</h1></div>';
+  if (r === 'account') return '<div class="row"><h1 class="grow">حسابي</h1>' +
+    '<button class="btn quiet sm" data-logout>خروج</button></div>';
   if (r === 'newhouse') return '<h1>سكن جديد</h1>';
   return '';
 }
@@ -953,6 +983,8 @@ let MESSAGES_ON = false;
 let CLAIMS_ON = false;
  
 let MSG_ERR = '', CLAIM_ERR = '', NOTICE_ERR = '';
+ 
+let PRESENCE_ON = true, PRES_ERR = '';
 let msgChannel = null;
 let msgSeq = 0;
  
@@ -968,41 +1000,38 @@ function supportLink(cls) {
 }
 
 function tabbar() {
-  const r = myRole();
   if (!currentHouse()) {
     return '<button class="' + (route === 'home' || route === 'nohouse' ? 'on' : '') + '" data-go="home">' + ICON.home + '<span>الرئيسية</span></button>' +
-      '<button class="' + (route === 'newhouse' ? 'on' : '') + '" data-go="newhouse">' + ICON.housePlus + '<span>سكن جديد</span></button>' +
       '<button class="' + (route === 'account' ? 'on' : '') + '" data-go="account">' + ICON.user + '<span>حسابي</span></button>' +
       supportLink('side-support');
   }
-  const tabs = [
-    ['home', ICON.home, 'الرئيسية'],
-    ['history', ICON.list, 'السجل']
-  ];
-  tabs.push(['chats', ICON.chat, 'التواصل']);
-  tabs.push(['add', ICON.plus, 'إضافة'], ['settle', ICON.swap, 'تسوية']);
-  if (canInviteHere() || houseNoSupervisor()) tabs.push(['members', ICON.people, 'الأعضاء']);
-  if (state.profile && state.profile.role === 'owner') tabs.push(['owner', ICON.crown, 'السكنات']);
-  else tabs.push(['newhouse', ICON.housePlus, 'سكن جديد']);
-  tabs.push(['account', ICON.user, 'حسابي']);
-  const unread = route === 'history' ? 0 : unreadExpenses(hid()).length;   
-  const msgUnread = (MESSAGES_ON && route !== 'chat') ? unreadMessages(hid()).length : 0;
-  const dense = tabs.filter(function (t) { return t[0] !== 'add'; }).length >= 7 ? ' dense' : '';
-  const items = tabs.filter(function (t) { return t[0] !== 'add'; }).map(function (t) {
-    const n = t[0] === 'history' ? unread : t[0] === 'chats' ? msgUnread : 0;
-    const badge = n > 0
-      ? '<i class="dot" aria-label="فيه جديد">' + (n > 9 ? '9+' : n) + '</i>' : '';
-    return '<button class="' + (route === t[0] ? 'on' : '') + dense + '" data-go="' + t[0] + '">' + t[1] + '<span>' + t[2] + '</span>' + badge + '</button>';
-  });
-  
-  const addBtn = '<button class="add" data-go="add" aria-label="إضافة مصروف"><span class="circle">' + ICON.plus + '</span></button>';
-  const spacer = '<span class="tabspacer" aria-hidden="true"></span>';
-  const mid = Math.floor(items.length / 2);
-  let left = mid, right = items.length - mid;
-  const arr = items.slice(0, mid).concat([addBtn], items.slice(mid));
-  while (left < right) { arr.splice(arr.indexOf(addBtn), 0, spacer); left++; }
-  while (right < left) { arr.splice(arr.indexOf(addBtn) + 1, 0, spacer); right++; }
-  return arr.join('') + supportLink('side-support');
+  const owner = siteOwner();
+  const firstRoute = owner ? 'owner' : 'home';
+  const firstLabel = owner ? 'السكنات' : 'الرئيسية';
+  const firstIcon = owner ? ICON.crown : ICON.home;
+  const unreadLog = route === 'history' ? 0 : unreadExpenses(hid()).length;
+  const item = function (r, ic, lb, on, n) {
+    const badge = n > 0 ? '<i class="dot" aria-label="فيه جديد">' + (n > 9 ? '9+' : n) + '</i>' : '';
+    return '<button class="' + (on ? 'on' : '') + '" data-go="' + r + '">' + ic + '<span>' + lb + '</span>' + badge + '</button>';
+  };
+  return item(firstRoute, firstIcon, firstLabel, route === firstRoute, 0) +
+    item('history', ICON.list, 'السجل', route === 'history', unreadLog) +
+    '<button class="add" data-go="add" aria-label="إضافة مصروف"><span class="circle">' + ICON.plus + '</span></button>' +
+    item('settle', ICON.swap, 'التسوية', route === 'settle', 0) +
+    item('account', ICON.user, 'حسابي', route === 'account', 0) +
+    supportLink('side-support');
+}
+
+ 
+function headerActs() {
+  if (!currentHouse()) return '';
+  let un = 0;
+  try { un = unreadMessages(hid()).length; } catch (e) { un = 0; }
+  const badge = un > 0 ? '<i class="dot">' + (un > 9 ? '9+' : un) + '</i>' : '';
+  const chat = '<button class="iconbtn" data-go="chats" aria-label="الرسائل">' + ICON.chat + badge + '</button>';
+  const people = (canInviteHere() || houseNoSupervisor())
+    ? '<button class="iconbtn" data-go="members" aria-label="الأعضاء">' + ICON.people + '</button>' : '';
+  return '<div class="acts">' + chat + people + '</div>';
 }
 
 function wireTabs() {
@@ -1520,6 +1549,39 @@ document.addEventListener('focusout', function () {
 });
 
  
+let onlineTimer = null;
+function stopOnlineTimer() { if (onlineTimer) { clearInterval(onlineTimer); onlineTimer = null; } }
+function startOnlineTimer() {
+  stopOnlineTimer();
+  onlineTimer = setInterval(async function () {
+    if (route !== 'online' || document.visibilityState !== 'visible') return;
+    try {
+      const r = await sb.from('profiles').select('id, last_seen_at');
+      if (r.error || !r.data) return;
+      const by = {};
+      r.data.forEach(function (p) { by[p.id] = p.last_seen_at; });
+      (state.members || []).forEach(function (m) { if (by[m.id] !== undefined) m.lastSeen = by[m.id]; });
+      if (route === 'online') render();
+    } catch (e) {}
+  }, 45000);
+}
+
+ 
+ 
+const SEEN_KEY = 'sakan_seen_at';
+let seenAt = 0;
+async function touchPresence(force) {
+  if (!sb || !sb.rpc || !state.meId) return;
+  if (document.visibilityState === 'hidden' && !force) return;
+  const now = Date.now();
+  let last = seenAt;
+  if (!last) { try { last = Number(localStorage.getItem(SEEN_KEY)) || 0; } catch (e) { last = 0; } }
+  if (!force && now - last < 120000) return;
+  seenAt = now;
+  try { localStorage.setItem(SEEN_KEY, String(now)); } catch (e) {}
+  try { await sb.rpc('touch_presence'); } catch (e) {}
+}
+
 async function blockStatus() {
   if (!sb || !sb.rpc) return null;
   try {
@@ -1621,7 +1683,7 @@ function viewHome() {
     '<div><div class="k">عدد المصاريف</div><div class="v">' + state.expenses.filter(function (e) { return e.houseId === hid(); }).length + '</div></div></div></div>' +
     myBalancesCard() +
     (siteOwner() ? '<div class="card"><h2>كل واحد فين</h2>' + membersHtml + '</div>' : '') +
-    '';
+    '<button class="btn quiet" data-go="newhouse" style="width:100%">سكن جديد</button>';
 }
 
 let logFilter = { month: 'all', person: 'all', q: '' };
@@ -1925,6 +1987,59 @@ function myHousesCard() {
   }).join('') + '</div>';
 }
 
+ 
+const ONLINE_MS = 5 * 60 * 1000;
+function isOnlineM(m) {
+  const t = m && m.lastSeen ? Date.parse(m.lastSeen) : 0;
+  return t > 0 && (Date.now() - t) < ONLINE_MS;
+}
+function arUnit(n, one, two, many) {
+  if (n <= 1) return one;
+  if (n === 2) return two;
+  if (n <= 10) return n + ' ' + many;
+  return n + ' ' + one;
+}
+function sinceLabel(iso) {
+  if (!iso) return 'لسه مفتحش';
+  const t = Date.parse(iso);
+  if (isNaN(t)) return 'لسه مفتحش';
+  const mins = Math.floor((Date.now() - t) / 60000);
+  if (mins < 1) return 'دلوقتي';
+  if (mins < 60) return 'قبل ' + arUnit(mins, 'دقيقة', 'دقيقتين', 'دقايق');
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return 'قبل ' + arUnit(hrs, 'ساعة', 'ساعتين', 'ساعات');
+  const days = Math.floor(hrs / 24);
+  if (days < 30) return 'قبل ' + arUnit(days, 'يوم', 'يومين', 'أيام');
+  const mo = Math.floor(days / 30);
+  return 'قبل ' + arUnit(mo, 'شهر', 'شهرين', 'شهور');
+}
+function onlineCount() {
+  return (state.members || []).filter(function (m) { return !m.deleted && isOnlineM(m); }).length;
+}
+function viewOnline() {
+  if (!PRESENCE_ON) return errCard('المتابعة مش شغالة', PRES_ERR);
+  const list = (state.members || []).filter(function (m) { return !m.deleted; })
+    .map(function (m) { return { m: m, t: m.lastSeen ? Date.parse(m.lastSeen) || 0 : 0 }; })
+    .sort(function (a, b) { return b.t - a.t; });
+  const on = list.filter(function (x) { return isOnlineM(x.m); }).length;
+  const hero = '<div class="card hero"><div class="label">متصلين دلوقتي</div><div class="big">' + on + '</div>' +
+    '<div class="split"><div><div class="k">إجمالي الحسابات</div><div class="v">' + list.length + '</div></div>' +
+    '<div><div class="k">آخر تحديث</div><div class="v">' + clockNow() + '</div></div></div></div>';
+  const rows = list.map(function (x) {
+    const m = x.m;
+    const online = isOnlineM(m);
+    return '<div class="member"><span class="avatar">' + esc(m.name.charAt(0)) + '</span>' +
+      '<span class="name"><b>' + esc(m.name) + (m.id === state.meId ? ' (انت)' : '') + '</b><span>' + roleLabel(m.role) + '</span></span>' +
+      (online ? '<span class="chip live">متصل دلوقتي</span>' : '<span class="since">' + sinceLabel(m.lastSeen) + '</span>') +
+      '</div>';
+  }).join('');
+  return hero + '<div class="card"><h2>آخر ظهور</h2>' + (rows || '<div class="empty">مفيش حسابات.</div>') + '</div>';
+}
+function clockNow() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
 function viewAccount() {
   const u = me();
   const contact = state.profile ? state.profile.contact : '';
@@ -1976,17 +2091,26 @@ function viewOwner() {
     const ms = membersOf(h.id);
     const total = houseTotal(h.id);
     const open = settlements(h.id).length;
-    return '<div class="house" data-open-house="' + h.id + '" style="cursor:pointer"><span class="avatar">' + catIcon('إيجار') + '</span><div class="b"><b>' + h.name + '</b>' +
-      '<div>' + ms.length + ' أفراد · مشرف: ' + nameOf(h.supervisorId) + '</div></div>' +
-      '<div class="center"><div class="money">' + money(total) + '</div><div class="tiny muted">' + (open ? open + ' تحويل مفتوح' : 'متصافي') + '</div></div>' +
-      '<button class="btn quiet sm" data-open-chat="' + h.id + '">المحادثة</button>' +
-      '<button class="btn quiet sm" data-open-members="' + h.id + '">الأعضاء</button></div>';
+    return '<div class="housewrap">' +
+      '<div class="house" data-open-house="' + h.id + '" style="cursor:pointer"><span class="avatar">' + catIcon('إيجار') + '</span>' +
+      '<div class="b"><b>' + esc(h.name) + '</b><div>' + ms.length + ' أفراد · مشرف: ' + esc(nameOf(h.supervisorId)) + '</div></div>' +
+      '<div class="center"><div class="money">' + money(total) + '</div><div class="tiny muted">' + (open ? open + ' تحويل مفتوح' : 'متصافي') + '</div></div></div>' +
+      '<div class="housebtns">' +
+        '<button class="btn quiet sm" data-open-chat="' + h.id + '">المحادثة</button>' +
+        '<button class="btn quiet sm" data-open-members="' + h.id + '">الأعضاء</button>' +
+      '</div></div>';
   }).join('');
   const grand = state.houses.reduce(function (s, h) { return s + houseTotal(h.id); }, 0);
   return '<div class="card hero"><div class="label">إجمالي كل السكنات</div><div class="big">' + money(grand) + '</div>' +
     '<div class="split"><div><div class="k">سكنات</div><div class="v">' + state.houses.length + '</div></div>' +
     '<div><div class="k">أفراد</div><div class="v">' + state.members.length + '</div></div></div></div>' +
     '<div class="card"><h2>السكنات</h2>' + rows + '</div>' +
+    '<div class="card"><h2>مين معاه التطبيق</h2>' +
+    '<div class="row" style="gap:10px;align-items:center">' +
+      '<div class="grow"><div class="tiny muted">متصلين دلوقتي</div>' +
+      '<div class="money pos" style="font-size:20px">' + onlineCount() + ' من ' + (state.members || []).filter(function (m) { return !m.deleted; }).length + '</div></div>' +
+      '<button class="btn quiet sm" data-go="online">شوف الكل</button>' +
+    '</div></div>' +
     '<div class="card"><h2>سكن جديد</h2>' +
     '<div class="field"><label>اسم السكن</label><input id="hname" type="text" placeholder="مثال: سكن الجيزة"></div>' +
     '<button class="btn" id="hadd">ضيف السكن</button></div>' +
@@ -2343,24 +2467,28 @@ async function loadLive() {
   const res = await Promise.all([
     sb.from('houses').select('id, name, created_by'),
     sb.from('house_members').select('house_id, profile_id, role'),
-    sb.from('profiles').select('id, display_name, role, contact, deleted_at'),
     sb.from('invitations').select('id, house_id, invited_profile, invited_by, status').eq('status', 'pending')
   ]);
+  
+  let pres = await sb.from('profiles').select('id, display_name, role, contact, deleted_at, last_seen_at');
+  PRESENCE_ON = !pres.error;
+  PRES_ERR = pres.error ? String(pres.error.message || pres.error) : '';
+  if (pres.error) pres = await sb.from('profiles').select('id, display_name, role, contact, deleted_at');
   
   const exCols = 'id, house_id, payer_id, amount, category, note, spent_on, kind, created_at, created_by' + (RECEIPTS_ON ? ', receipt_path' : '');
   let exRes = await sb.from('expenses').select(exCols);
   if (exRes.error) exRes = await sb.from('expenses').select('id, house_id, payer_id, amount, category, note, spent_on, kind');
   const shRes = await sb.from('expense_shares').select('expense_id, profile_id');
   const bad = res.filter(function (r) { return r && r.error; })
-                 .concat([exRes, shRes].filter(function (r) { return r && r.error; }))[0];
+                 .concat([pres, exRes, shRes].filter(function (r) { return r && r.error; }))[0];
   loadErr = bad ? ('مشكلة في تحميل البيانات: ' + bad.error.message) : '';
   const extraErrs = [MSG_ERR && ('الرسايل: ' + MSG_ERR),
                      CLAIM_ERR && ('طلبات السداد: ' + CLAIM_ERR),
                      NOTICE_ERR && ('رسايل المالك: ' + NOTICE_ERR)].filter(Boolean);
   if (extraErrs.length) loadErr = (loadErr ? loadErr + ' · ' : '') + extraErrs.join(' · ');
   if (bad) toast(loadErr);
-  const hs = res[0].data || [], hm = res[1].data || [], ps = res[2].data || [],
-        iv = res[3].data || [], ex = exRes.data || [], sh = shRes.data || [];
+  const hs = res[0].data || [], hm = res[1].data || [], ps = pres.data || [],
+        iv = res[2].data || [], ex = exRes.data || [], sh = shRes.data || [];
   
   
   let msgs = [];
@@ -2409,7 +2537,8 @@ async function loadLive() {
       const sup = hm.filter(function (r) { return r.house_id === h.id && r.role === 'supervisor'; });
       return { id: h.id, name: h.name, supervisorId: sup.length ? sup[0].profile_id : null };
     }),
-    members: ps.map(function (p) { return { id: p.id, name: p.display_name, role: p.role, contact: p.contact, deleted: !!p.deleted_at }; }),
+    members: ps.map(function (p) { return { id: p.id, name: p.display_name, role: p.role, contact: p.contact,
+                                             deleted: !!p.deleted_at, lastSeen: p.last_seen_at || null }; }),
     memberships: hm.map(function (r) { return { houseId: r.house_id, profileId: r.profile_id, role: r.role }; }),
     expenses: ex.map(function (e) {
       return {
@@ -2450,6 +2579,7 @@ async function loadLive() {
     : ((mine && mine.houseId) || (state.houses[0] && state.houses[0].id) || null);
   startRealtime();
   startBlockWatch();
+  touchPresence();
   return true;
 }
 
