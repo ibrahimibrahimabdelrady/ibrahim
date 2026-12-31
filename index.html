@@ -733,13 +733,13 @@ function render() {
     return;
   }
   if (route === 'nohouse' || !currentHouse()) {
-    const who = me();
-    top.innerHTML = '<div class="row"><div><h1>حساب السكن</h1></div>' +
+    if (route !== 'newhouse' && route !== 'account') route = 'nohouse';
+    top.innerHTML = '<div class="row"><div><h1>' + (route === 'account' ? 'حسابي' : route === 'newhouse' ? 'سكن جديد' : 'حساب السكن') + '</h1></div>' +
       '<button class="btn quiet sm" data-logout>خروج</button></div>';
     bar.innerHTML = tabbar();
     wireTabs();
-    v.className = 'view r-nohouse';
-    v.innerHTML = viewNoHouse();
+    v.className = 'view r-' + route;
+    v.innerHTML = route === 'account' ? viewAccount() : route === 'newhouse' ? viewNewHouse() : viewNoHouse();
     wireNoHouse(); wireCommon(); renderInstall();
     return;
   }
@@ -860,6 +860,7 @@ function tabbar() {
   const r = myRole();
   if (!currentHouse()) {
     return '<button class="' + (route === 'home' || route === 'nohouse' ? 'on' : '') + '" data-go="home">' + ICON.home + '<span>الرئيسية</span></button>' +
+      '<button class="' + (route === 'newhouse' ? 'on' : '') + '" data-go="newhouse">' + ICON.housePlus + '<span>سكن جديد</span></button>' +
       '<button class="' + (route === 'account' ? 'on' : '') + '" data-go="account">' + ICON.user + '<span>حسابي</span></button>' +
       supportLink('side-support');
   }
@@ -980,16 +981,11 @@ function invitesCard() {
 }
 
 function viewNoHouse() {
-  const invCard = invitesCard();
-  const emptyCard = invCard
-    ? ''
-    : '<div class="card"><h2>لسه مش في سكن</h2>' +
-      '</div>';
-  return invCard + emptyCard +
-    '<div class="card"><h2>أنشئ سكن</h2>' +
-    '<div class="field"><label>اسم السكن</label><input id="nh-name" type="text" placeholder="مثال: سكن الجيزة"></div>' +
-    '<button class="btn" id="nh-go">أنشئ السكن</button></div>' +
-    '<p class="center"><button class="linkbtn" id="nh-acc">حسابي وكلمة السر</button></p>';
+  const inv = invitesCard();
+  return inv +
+    '<div class="card"><h2>لسه مش في سكن</h2>' +
+    '<div class="empty center">' + (inv ? 'أو تقدر تعمل سكن جديد بنفسك.' : 'أول ما حد يبعتلك دعوة هتظهر هنا.') + '</div>' +
+    '<button class="btn ghost" id="nh-make" style="margin-top:10px">اعمل سكن</button></div>';
 }
 
 function wireInvites() {
@@ -1011,20 +1007,8 @@ function wireInvites() {
 }
 
 function wireNoHouse() {
-  const acc = document.getElementById('nh-acc');
-  if (acc) acc.onclick = function () { go('account'); };
-  const b = document.getElementById('nh-go');
-  if (b) b.onclick = async function () {
-    const name = (document.getElementById('nh-name').value || '').trim();
-    if (!name) { toast('اكتب اسم السكن'); return; }
-    b.disabled = true; b.textContent = 'بيتعمل...';
-    const res = await sb.rpc('create_house', { p_name: name });
-    b.disabled = false; b.textContent = 'أنشئ السكن';
-    if (res.error) { toast('مقدرتش: ' + res.error.message); return; }
-    await loadLive();
-    state.viewHouseId = res.data;
-    go('home'); toast('اتعمل ' + name + ' — إنت مشرفه');
-  };
+  const mk = document.getElementById('nh-make');
+  if (mk) mk.onclick = function () { go('newhouse'); };
 }
 
 
