@@ -552,6 +552,10 @@ body{
   color:var(--wine);font:600 13px/1 system-ui,sans-serif;display:grid;place-items:center;padding:0;cursor:pointer;align-self:center}
 .exp .xdel:hover{background:#fbe6ea}
 
+ 
+.errbox{margin-top:6px;padding:10px 12px;border-radius:10px;background:#fdeced;border:1px solid #e9a7b1;
+  color:#7a1f2c;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-word;text-align:left}
+
 </style>
 <script>
  
@@ -803,7 +807,6 @@ function render() {
     v.innerHTML = viewAdd(); bar.innerHTML = ''; wireAdd(); renderInstall();
     return;
   }
-  if ((route === 'chats' || route === 'chat') && !MESSAGES_ON) route = 'home';
   v.className = 'view r-' + route;
   top.innerHTML = topFor(route);
   bar.innerHTML = tabbar();
@@ -904,6 +907,8 @@ const RECEIPT_BUCKET = 'receipts';
 let MESSAGES_ON = false;
  
 let CLAIMS_ON = false;
+ 
+let MSG_ERR = '', CLAIM_ERR = '', NOTICE_ERR = '';
 let msgChannel = null;
 let msgSeq = 0;
  
@@ -930,7 +935,7 @@ function tabbar() {
     ['home', ICON.home, 'الرئيسية'],
     ['history', ICON.list, 'السجل']
   ];
-  if (MESSAGES_ON) tabs.push(['chats', ICON.chat, 'التواصل']);
+  tabs.push(['chats', ICON.chat, 'التواصل']);
   tabs.push(['add', ICON.plus, 'إضافة'], ['settle', ICON.swap, 'تسوية']);
   if (canInviteHere() || houseNoSupervisor()) tabs.push(['members', ICON.people, 'الأعضاء']);
   if (state.profile && state.profile.role === 'owner') tabs.push(['owner', ICON.crown, 'السكنات']);
@@ -1183,6 +1188,12 @@ function loadErrCard() {
     '<div class="tiny muted">جرّب تحديث الصفحة. لو المشكلة فضلت، ابعت الرسالة دي للمسؤول.</div></div>';
 }
 
+function errCard(title, msg) {
+  return '<div class="card loaderr"><b>' + esc(title) + '</b>' +
+    '<div class="tiny muted">ده نص الخطأ اللي رجع من الداتابيز:</div>' +
+    '<div class="errbox" dir="ltr">' + esc(msg || 'مفيش تفاصيل') + '</div></div>';
+}
+
 function msgWhen(iso) {
   if (!iso) return '';
   const d = new Date(iso);
@@ -1242,7 +1253,7 @@ function dayLabel(iso) {
 }
 
 function viewChats() {
-  if (!MESSAGES_ON) return '';
+  if (!MESSAGES_ON) return errCard('المحادثات مش شغالة', MSG_ERR);
   if (siteOwner() && state.houses.length > 1) {
     return '<div class="chatlist">' + state.houses.map(function (hh) {
       const list = msgsFor(hh.id);
@@ -1273,6 +1284,7 @@ function viewChats() {
 }
 
 function viewChat() {
+  if (!MESSAGES_ON) return errCard('المحادثات مش شغالة', MSG_ERR);
   const list = msgsFor(hid());
   let html = '';
   let lastDay = '';
@@ -1752,6 +1764,7 @@ function monthLabel(mk) {
 function currentMonth() { return today().slice(0, 7); }
 
 function viewSettle() {
+  const claimsErr = (!CLAIMS_ON && CLAIM_ERR) ? errCard('طلبات السداد مش شغالة', CLAIM_ERR) : '';
   const u = me();
   const rows = computeBalances(hid());
   const st = settlements(hid());
@@ -1787,7 +1800,7 @@ function viewSettle() {
   }).join('');
   const netCard = '<div class="card"><h2>الأرصدة</h2>' + netRows + '</div>';
 
-  return claimsCard() + hero + payCard + payHistoryCard() + netCard;
+  return claimsErr + claimsCard() + hero + payCard + payHistoryCard() + netCard;
 }
 
 function viewNewHouse() {
@@ -2287,6 +2300,10 @@ async function loadLive() {
   const bad = res.filter(function (r) { return r && r.error; })
                  .concat([exRes, shRes].filter(function (r) { return r && r.error; }))[0];
   loadErr = bad ? ('مشكلة في تحميل البيانات: ' + bad.error.message) : '';
+  const extraErrs = [MSG_ERR && ('الرسايل: ' + MSG_ERR),
+                     CLAIM_ERR && ('طلبات السداد: ' + CLAIM_ERR),
+                     NOTICE_ERR && ('رسايل المالك: ' + NOTICE_ERR)].filter(Boolean);
+  if (extraErrs.length) loadErr = (loadErr ? loadErr + ' · ' : '') + extraErrs.join(' · ');
   if (bad) toast(loadErr);
   const hs = res[0].data || [], hm = res[1].data || [], ps = res[2].data || [],
         iv = res[3].data || [], ex = exRes.data || [], sh = shRes.data || [];
@@ -2296,12 +2313,14 @@ async function loadLive() {
   const mres = await sb.from('house_messages').select('id, house_id, sender_id, body, created_at')
     .order('created_at', { ascending: false }).limit(400);
   MESSAGES_ON = !mres.error;
+  MSG_ERR = mres.error ? String(mres.error.message || mres.error) : '';
   if (!mres.error) msgs = mres.data || [];
   let claims = [];
   const cres = await sb.from('payment_claims')
     .select('id, house_id, from_profile, to_profile, amount, status, note, created_at, expense_id')
     .order('created_at', { ascending: false }).limit(100);
   CLAIMS_ON = !cres.error;
+  CLAIM_ERR = cres.error ? String(cres.error.message || cres.error) : '';
   if (!cres.error) claims = cres.data || [];
   let notices = [], acks = [];
   const nres = await sb.from('owner_notices').select('id, body, target_profile, created_by, created_at')
@@ -2310,6 +2329,9 @@ async function loadLive() {
     notices = nres.data || [];
     const ares = await sb.from('owner_notice_acks').select('notice_id');
     if (!ares.error) acks = (ares.data || []).map(function (r) { return r.notice_id; });
+    else NOTICE_ERR = String(ares.error.message || ares.error);
+  } else {
+    NOTICE_ERR = String(nres.error.message || nres.error);
   }
   const sharesByExp = {};
   sh.forEach(function (r) { (sharesByExp[r.expense_id] = sharesByExp[r.expense_id] || []).push(r.profile_id); });
