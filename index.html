@@ -547,6 +547,11 @@ body{
 .iconbtn.danger{border-color:#e3c3ca;color:var(--wine);background:#fdf2f4}
 .iconbtn.danger:hover{background:#fbe6ea}
 
+ 
+.exp .xdel{flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:1px solid #e3c3ca;background:#fdf2f4;
+  color:var(--wine);font:600 13px/1 system-ui,sans-serif;display:grid;place-items:center;padding:0;cursor:pointer;align-self:center}
+.exp .xdel:hover{background:#fbe6ea}
+
 </style>
 <script>
  
@@ -1238,6 +1243,21 @@ function dayLabel(iso) {
 
 function viewChats() {
   if (!MESSAGES_ON) return '';
+  if (siteOwner() && state.houses.length > 1) {
+    return '<div class="chatlist">' + state.houses.map(function (hh) {
+      const list = msgsFor(hh.id);
+      const last = list.length ? list[list.length - 1] : null;
+      const un = unreadMessages(hh.id).length;
+      const prev = last
+        ? ((last.senderId === state.meId ? 'انت: ' : msgName(last.senderId) + ': ') + esc(last.body))
+        : 'مفيش رسائل لسه';
+      return '<button class="chatrow' + (un ? ' unread' : '') + '" data-open-chat="' + hh.id + '">' +
+        '<span class="cav">' + ICON.people + '</span>' +
+        '<span class="cmain"><span class="cname">' + esc(hh.name) + '</span><span class="cprev">' + prev + '</span></span>' +
+        '<span class="cmeta">' + (last ? '<span class="ctime">' + msgClock(last.createdAt) + '</span>' : '') +
+        (un ? '<i class="dot">' + (un > 9 ? '9+' : un) + '</i>' : '') + '</span></button>';
+    }).join('') + '</div>';
+  }
   const h = currentHouse();
   const list = msgsFor(hid());
   const last = list.length ? list[list.length - 1] : null;
@@ -1269,10 +1289,12 @@ function viewChat() {
       '<div class="btxt">' + esc(m.body) + '</div>' +
       '<div class="bmeta">' + meta + '</div></div>';
   });
-  if (!list.length) html = '<div class="empty center">مفيش رسائل لسه. اكتب أول رسالة للسكن.</div>';
-  return '<div class="chatwrap">' + html + '</div>' +
-    '<div class="composer"><input id="chat-text" type="text" maxlength="1000" placeholder="اكتب رسالة" autocomplete="off" value="' + esc(ui.chatDraft || '') + '">' +
-    '<button class="sendbtn" id="chat-send" aria-label="ابعت">' + ICON.send + '</button></div>';
+  const canPost = (state.memberships || []).some(function (x) { return x.houseId === hid() && x.profileId === state.meId; });
+  if (!list.length) html = '<div class="empty center">مفيش رسائل لسه.' + (canPost ? ' اكتب أول رسالة للسكن.' : '') + '</div>';
+  return '<div class="chatwrap">' + html + '</div>' + (canPost
+    ? '<div class="composer"><input id="chat-text" type="text" maxlength="1000" placeholder="اكتب رسالة" autocomplete="off" value="' + esc(ui.chatDraft || '') + '">' +
+      '<button class="sendbtn" id="chat-send" aria-label="ابعت">' + ICON.send + '</button></div>'
+    : '');
 }
 
 function scrollChatBottom() {
@@ -1592,9 +1614,11 @@ function logRowsHtml(list) {
       : '';
     const rcpt = e.receiptPath
       ? ' <button class="rcpt" data-rcpt="' + esc(e.receiptPath) + '">صورة الفاتورة</button>' : '';
+    const canDel = siteOwner() || e.createdBy === meId;
+    const del = canDel ? '<button class="xdel" data-delexp="' + e.id + '" aria-label="امسح المصروف">✕</button>' : '';
     return '<div class="exp' + (isNew ? ' isnew' : '') + '"><span class="ic">' + catIcon(e.cat) + '</span><div class="b"><b>' + e.cat + ' — ' + e.note + ' ' + tag + '</b>' +
       '<div>' + nameOf(e.payerId) + ' دفع · على ' + n + (n === 1 ? ' فرد' : ' أفراد') + ' · ' + wdLabel(e.date) + rcpt + '</div></div>' +
-      moneyCell + '</div>';
+      moneyCell + del + '</div>';
   }).join('');
   const houseSum = round2(list.reduce(function (a, e) { return a + e.amount; }, 0));
   const mineSum = round2(list.reduce(function (a, e) { const p = shareAmounts(e)[meId]; return a + (p || 0); }, 0));
@@ -1893,6 +1917,7 @@ function viewOwner() {
     return '<div class="house" data-open-house="' + h.id + '" style="cursor:pointer"><span class="avatar">' + catIcon('إيجار') + '</span><div class="b"><b>' + h.name + '</b>' +
       '<div>' + ms.length + ' أفراد · مشرف: ' + nameOf(h.supervisorId) + '</div></div>' +
       '<div class="center"><div class="money">' + money(total) + '</div><div class="tiny muted">' + (open ? open + ' تحويل مفتوح' : 'متصافي') + '</div></div>' +
+      '<button class="btn quiet sm" data-open-chat="' + h.id + '">المحادثة</button>' +
       '<button class="btn quiet sm" data-open-members="' + h.id + '">الأعضاء</button></div>';
   }).join('');
   const grand = state.houses.reduce(function (s, h) { return s + houseTotal(h.id); }, 0);
@@ -1937,8 +1962,28 @@ function wireCommon() {
       requestSettlement(t.from, t.to, t.amount);
     };
   });
+  document.querySelectorAll('[data-delexp]').forEach(function (b) {
+    b.onclick = async function (ev) {
+      ev.stopPropagation();
+      const id = b.getAttribute('data-delexp');
+      const ex = (state.expenses || []).find(function (e) { return e.id === id; });
+      const what = ex ? (ex.cat + (ex.note ? ' — ' + ex.note : '') + ' بـ ' + money(ex.amount)) : 'المصروف ده';
+      if (!confirm('تمسح ' + what + '؟\nالأرصدة والتسوية هتتحسب من جديد.')) return;
+      b.disabled = true;
+      const res = await sb.from('expenses').delete().eq('id', id);
+      if (res.error) { toast('مقدرتش: ' + arErr(res.error.message)); b.disabled = false; return; }
+      await loadLive(); render(); toast('اتمسح — الأرصدة اتظبطت');
+    };
+  });
   document.querySelectorAll('[data-open-house]').forEach(function (d) {
     d.onclick = function () { state.viewHouseId = d.getAttribute('data-open-house'); go('home'); };
+  });
+  document.querySelectorAll('[data-open-chat]').forEach(function (d) {
+    d.onclick = function (ev) {
+      ev.stopPropagation();
+      state.viewHouseId = d.getAttribute('data-open-chat');
+      go('chat');
+    };
   });
   document.querySelectorAll('[data-ack]').forEach(function (b) {
     b.onclick = async function () {
@@ -2235,7 +2280,7 @@ async function loadLive() {
     sb.from('invitations').select('id, house_id, invited_profile, invited_by, status').eq('status', 'pending')
   ]);
   
-  const exCols = 'id, house_id, payer_id, amount, category, note, spent_on, kind, created_at' + (RECEIPTS_ON ? ', receipt_path' : '');
+  const exCols = 'id, house_id, payer_id, amount, category, note, spent_on, kind, created_at, created_by' + (RECEIPTS_ON ? ', receipt_path' : '');
   let exRes = await sb.from('expenses').select(exCols);
   if (exRes.error) exRes = await sb.from('expenses').select('id, house_id, payer_id, amount, category, note, spent_on, kind');
   const shRes = await sb.from('expense_shares').select('expense_id, profile_id');
@@ -2294,6 +2339,7 @@ async function loadLive() {
       return {
         id: e.id, houseId: e.house_id, payerId: e.payer_id, amount: Number(e.amount),
         cat: e.category, note: e.note, date: e.spent_on, kind: e.kind, createdAt: e.created_at,
+        createdBy: e.created_by || null,
         receiptPath: RECEIPTS_ON ? (e.receipt_path || null) : null,
         shares: sharesByExp[e.id] || []
       };
