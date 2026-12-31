@@ -435,6 +435,81 @@ input:focus,select:focus{outline:none;border-color:var(--burgundy);box-shadow:0 
   .chatwrap { flex: 1 1 auto; }
 }
 
+ 
+body{
+  background-color:#fdf7ee; background-attachment:fixed; background-repeat:no-repeat; background-size:cover;
+  background-image:
+    radial-gradient(125% 60% at 50% 118%, rgba(107,29,47,.28) 0 60%, rgba(107,29,47,0) 60.6%),
+    radial-gradient(760px 560px at 90% -8%, rgba(201,162,39,.48), rgba(255,255,255,0) 62%),
+    linear-gradient(180deg,#fff8ec 0%,#fbeee0 52%,#f6e3d8 100%);
+}
+.phone,.phone.bare{background:transparent}
+.topbar{
+  background:rgba(253,247,238,.72); border-bottom-color:rgba(201,162,39,.20);
+  backdrop-filter:blur(16px) saturate(150%); -webkit-backdrop-filter:blur(16px) saturate(150%);
+}
+.card{
+  background:rgba(255,255,255,.55); border-color:rgba(255,255,255,.85);
+  backdrop-filter:blur(18px) saturate(160%); -webkit-backdrop-filter:blur(18px) saturate(160%);
+  box-shadow:0 16px 36px rgba(82,21,35,.10);
+}
+.card h2{border-bottom-color:rgba(107,29,47,.10)}
+.hero{box-shadow:0 16px 38px rgba(82,21,35,.30)}
+.tabbar{
+  background:rgba(253,247,238,.90); border-top-color:rgba(201,162,39,.22);
+  backdrop-filter:blur(16px) saturate(150%); -webkit-backdrop-filter:blur(16px) saturate(150%);
+}
+.avatar,.exp .ic{background:rgba(255,255,255,.75); border-color:rgba(201,162,39,.22)}
+.member,.transfer,.exp{border-bottom-color:rgba(107,29,47,.10)}
+.btn.quiet{background:rgba(255,255,255,.70); color:var(--burgundy)}
+.btn.ghost{background:rgba(255,255,255,.72)}
+
+ 
+.card.hero,.card.mhead{
+  background:linear-gradient(155deg,var(--burgundy) 0%,var(--burgundy-2) 100%);
+  border:0; color:#fff;
+}
+.card.loaderr{background:rgba(253,241,242,.86); border-color:#f0c9cf}
+
+ 
+.phone.bare::before{
+  content:''; position:absolute; top:-26px; inset-inline-start:-70px; width:330px; height:300px;
+  border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle at 55% 45%, rgba(201,162,39,.55), rgba(201,162,39,0) 68%);
+  filter:blur(22px);
+}
+.phone.bare .view.r-auth{position:relative; z-index:1}
+.phone.bare .card{border-radius:20px; box-shadow:0 26px 54px rgba(82,21,35,.20), inset 0 1px 0 rgba(255,255,255,.92)}
+.phone.bare .card .field input{background:rgba(255,255,255,.62); border-color:rgba(201,162,39,.32)}
+.phone.bare .seg{background:rgba(107,29,47,.08)}
+.phone.bare .login-hero .logo{box-shadow:0 14px 28px rgba(107,29,47,.32), 0 0 0 7px rgba(201,162,39,.16)}
+
+ 
+@media (min-width:920px){
+  .tabbar{background:rgba(253,247,238,.80); border-inline-start-color:rgba(201,162,39,.22)}
+  .tabbar button.on{background:rgba(107,29,47,.08)}
+  .tabbar .side-support:hover{background:rgba(107,29,47,.08)}
+  .topbar{background:rgba(253,247,238,.62)}
+}
+
+ 
+.claims .claim{display:flex;align-items:center;gap:9px 10px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid rgba(107,29,47,.10)}
+.claims .claim:last-child{border-bottom:0;padding-bottom:0}
+.claims .claim .name{flex:1 1 120px;display:flex;flex-direction:column;line-height:1.35;min-width:0}
+.claims .claim .name b{font-size:14px}
+.claims .claim .name span{font-size:12px;color:var(--muted)}
+.claims .claim.in{background:rgba(201,162,39,.10);border-radius:10px;padding:10px;margin-bottom:6px;border-bottom:0}
+.claims .cact{display:flex;gap:6px;flex:1 1 100%}
+.claims .cact .btn{flex:1;box-shadow:none}
+.chip.wait{background:rgba(201,162,39,.20);color:var(--gold-text);white-space:nowrap}
+
+ 
+.bub.sending{opacity:.62}
+.bub.sending .bmeta{color:rgba(255,255,255,.75)}
+.bub.failed{background:#fdeced;border:1px solid #e9a7b1;color:#7a1f2c;cursor:pointer}
+.bub.failed .btxt{color:#7a1f2c}
+.bub.failed .bmeta{color:#a25260}
+
 </style>
 <script>
  
@@ -599,7 +674,7 @@ const SVG = {
 const STORE_KEY = 'sakan_v2';
 function emptyState() {
   return { meId: null, profile: null, houses: [], members: [], memberships: [],
-           expenses: [], invites: [], sentInvites: [], viewHouseId: null };
+           expenses: [], invites: [], sentInvites: [], claims: [], viewHouseId: null };
 }
 let state = emptyState();
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2 })); } catch (e) {} }
@@ -625,7 +700,12 @@ function normPhone(p) {
 let route = 'auth';
 let ui = { step: 1, payerId: null, amount: '', cat: 'كهرباء', note: '', shares: [], touchedShares: false, authMode: 'login' };
 
-function go(r) { route = r; render(); window.scrollTo(0, 0); }
+function go(r) {
+  route = r; render(); window.scrollTo(0, 0);
+  if (r === 'chat' || r === 'chats') {
+    refreshMessages().then(function (ok) { if (ok) render(); }).catch(function () {});
+  }
+}
 
 function render() {
   const v = document.getElementById('view');
@@ -747,6 +827,10 @@ const RECEIPTS_ON = !!(window.DORM_CONFIG && window.DORM_CONFIG.receipts);
 const RECEIPT_BUCKET = 'receipts';
  
 let MESSAGES_ON = false;
+ 
+let CLAIMS_ON = false;
+let msgChannel = null;
+let msgSeq = 0;
 
 const SUPPORT_URL = 'https://wa.me/201015482545';
 function supportLink(cls) {
@@ -1101,10 +1185,13 @@ function viewChat() {
     const k = dayKey(m.createdAt);
     if (k !== lastDay) { html += '<div class="chatday"><span>' + dayLabel(m.createdAt) + '</span></div>'; lastDay = k; }
     const mine = m.senderId === state.meId;
-    html += '<div class="bub ' + (mine ? 'me' : 'them') + '">' +
+    const st = m.state || '';
+    const cls = 'bub ' + (mine ? 'me' : 'them') + (st === 'sending' ? ' sending' : st === 'failed' ? ' failed' : '');
+    const meta = st === 'sending' ? 'بيتبعت…' : st === 'failed' ? 'مش اتبعتت · دوس تبعتها تاني' : msgClock(m.createdAt);
+    html += '<div class="' + cls + '"' + (st === 'failed' ? ' data-retry="' + esc(m.body) + '"' : '') + '>' +
       (mine ? '' : '<div class="bwho">' + esc(msgName(m.senderId)) + '</div>') +
       '<div class="btxt">' + esc(m.body) + '</div>' +
-      '<div class="bmeta">' + msgClock(m.createdAt) + '</div></div>';
+      '<div class="bmeta">' + meta + '</div></div>';
   });
   if (!list.length) html = '<div class="empty center">مفيش رسائل لسه. اكتب أول رسالة للسكن.</div>';
   return '<div class="chatwrap">' + html + '</div>' +
@@ -1120,7 +1207,7 @@ async function refreshMessages() {
   if (!state.meId || !hid()) return false;
   const res = await sb.from('house_messages').select('id, house_id, sender_id, body, created_at')
     .eq('house_id', hid()).order('created_at', { ascending: false }).limit(200);
-  if (res.error) { MESSAGES_ON = false; return false; }
+  if (res.error) return false;    
   MESSAGES_ON = true;
   const rows = (res.data || []).map(function (m) {
     return { id: m.id, houseId: m.house_id, senderId: m.sender_id, body: m.body, createdAt: m.created_at, senderName: msgName(m.sender_id) };
@@ -1136,21 +1223,79 @@ function wireChat() {
     const send = async function () {
       const body = (inp.value || '').trim();
       if (!body) { toast('اكتب الرسالة الأول'); return; }
-      btn.disabled = true;
-      const res = await sb.from('house_messages').insert({ house_id: hid(), sender_id: state.meId, body: body });
-      btn.disabled = false;
-      if (res.error) { toast('مقدرتش أبعت: ' + res.error.message); return; }
       inp.value = '';
-      await refreshMessages();
-      markMsgsSeen(hid());
-      render();
-      scrollChatBottom();
+      const tmp = pushOutgoing(body);
+      btn.disabled = true;
+      const ok = await sendMessage(body, tmp.id);
+      btn.disabled = false;
       const again = document.getElementById('chat-text');
       if (again) again.focus();
+      if (!ok) toast('الرسالة مابعتتش — دوس عليها تبعتها تاني');
     };
     btn.onclick = send;
     inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); send(); } };
   }
+  document.querySelectorAll('.bub[data-retry]').forEach(function (b) {
+    b.onclick = async function () {
+      const body = b.getAttribute('data-retry');
+      state.messages = (state.messages || []).filter(function (m) { return !(m.state === 'failed' && m.body === body); });
+      const tmp = pushOutgoing(body);
+      const ok = await sendMessage(body, tmp.id);
+      if (!ok) toast('لسه مش راضي يبعت — جرّب تاني');
+    };
+  });
+}
+
+ 
+function pushOutgoing(body) {
+  const h = hid();
+  const m = { id: 'tmp-' + (++msgSeq), houseId: h, senderId: state.meId, body: body,
+              createdAt: new Date().toISOString(), senderName: 'انت', state: 'sending' };
+  state.messages = (state.messages || []).concat([m]);
+  render(); scrollChatBottom();
+  return m;
+}
+
+async function sendMessage(body, tempId) {
+  const h = hid();
+  const res = await sb.from('house_messages').insert({ house_id: h, sender_id: state.meId, body: body });
+  if (res.error) {
+    state.messages = (state.messages || []).map(function (m) {
+      return (m.id === tempId) ? Object.assign({}, m, { state: 'failed' }) : m;
+    });
+    render();
+    return false;
+  }
+  await refreshMessages();
+  markMsgsSeen(h);
+  render(); scrollChatBottom();
+  return true;
+}
+
+ 
+function startRealtime() {
+  if (!sb || !sb.channel || msgChannel) return;
+  try {
+    msgChannel = sb.channel('sakan_messages')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'house_messages' }, function (p) {
+        const row = p && p.new;
+        if (!row || !row.house_id) return;
+        if ((state.messages || []).some(function (m) { return m.id === row.id; })) return;
+        state.messages = (state.messages || []).concat([{
+          id: row.id, houseId: row.house_id, senderId: row.sender_id, body: row.body,
+          createdAt: row.created_at, senderName: msgName(row.sender_id)
+        }]);
+        if (route === 'chat') { markMsgsSeen(hid()); render(); scrollChatBottom(); }
+        else render();
+      })
+      .subscribe();
+  } catch (e) { msgChannel = null; }
+}
+
+function stopRealtime() {
+  if (!msgChannel) return;
+  try { if (sb && sb.removeChannel) sb.removeChannel(msgChannel); } catch (e) {}
+  msgChannel = null;
 }
 
  
@@ -1203,7 +1348,7 @@ function viewHome() {
         : '<div class="label">حسابك</div><div class="big">متصافي</div>';
   const k1 = mine ? 'إجمالي مصاريف السكن' : 'عدد الأفراد';
   const v1 = mine ? money(total) : rows.length;
-  return errCard + invitesCard() + '<div class="card hero">' + hero +
+  return errCard + claimsCard() + invitesCard() + '<div class="card hero">' + hero +
     '<div class="split"><div><div class="k">' + k1 + '</div><div class="v">' + v1 + '</div></div>' +
     '<div><div class="k">عدد المصاريف</div><div class="v">' + state.expenses.filter(function (e) { return e.houseId === hid(); }).length + '</div></div></div></div>' +
     '<div class="card"><h2>كل واحد فين</h2>' + membersHtml + '</div>' +
@@ -1408,9 +1553,12 @@ function viewSettle() {
 
   const payCard = st.length
     ? '<div class="card"><h2>مين يدفع لمين</h2>' + st.map(function (t, i) {
+        const pc = pendingClaim(t.from, t.to);
+        const act = pc
+          ? '<span class="chip wait">مستني تأكيد</span>'
+          : '<button class="btn ghost sm" data-settle="' + i + '">تم السداد</button>';
         return '<div class="transfer"><span class="who"><b>' + nameOf(t.from) + '</b> يدفع لـ <b>' + nameOf(t.to) + '</b>' +
-          '<div class="amt">' + money(t.amount) + '</div></span>' +
-          '<button class="btn ghost sm" data-settle="' + i + '">تم الدفع</button></div>';
+          '<div class="amt">' + money(t.amount) + '</div></span>' + act + '</div>';
       }).join('') +
       '</div>'
     : '<div class="card"><div class="empty">الحساب متصافي، محدش عليه حاجة 👌</div></div>';
@@ -1424,7 +1572,7 @@ function viewSettle() {
   }).join('');
   const netCard = '<div class="card"><h2>الأرصدة</h2>' + netRows + '</div>';
 
-  return hero + payCard + netCard;
+  return claimsCard() + hero + payCard + netCard;
 }
 
 function viewAccount() {
@@ -1506,14 +1654,18 @@ function wireCommon() {
       const st = settlements(hid());
       const t = st[+b.getAttribute('data-settle')];
       if (!t) return;
-      submitExpense({
-        payerId: t.from, amount: t.amount, cat: 'تسوية',
-        note: 'تسوية مع ' + nameOf(t.to), date: today(), shares: [t.to], kind: 'settlement'
-      });
+      b.disabled = true;
+      requestSettlement(t.from, t.to, t.amount);
     };
   });
   document.querySelectorAll('[data-open-house]').forEach(function (d) {
     d.onclick = function () { state.viewHouseId = d.getAttribute('data-open-house'); go('home'); };
+  });
+  document.querySelectorAll('[data-claim]').forEach(function (b) {
+    b.onclick = function () {
+      b.disabled = true;
+      decideClaim(b.getAttribute('data-claim'), b.getAttribute('data-yes') === '1');
+    };
   });
   wireMembers();
   wireHouses();
@@ -1542,6 +1694,7 @@ function wireCommon() {
   document.querySelectorAll('[data-logout]').forEach(function (b) {
     b.onclick = function () {
       sb.auth.signOut().then(function () {
+        stopRealtime();
         state = emptyState(); ui.authMode = 'login'; route = 'auth'; render();
       });
     };
@@ -1776,6 +1929,12 @@ async function loadLive() {
     .order('created_at', { ascending: false }).limit(200);
   MESSAGES_ON = !mres.error;
   if (!mres.error) msgs = mres.data || [];
+  let claims = [];
+  const cres = await sb.from('payment_claims')
+    .select('id, house_id, from_profile, to_profile, amount, status, note, created_at, expense_id')
+    .order('created_at', { ascending: false }).limit(100);
+  CLAIMS_ON = !cres.error;
+  if (!cres.error) claims = cres.data || [];
   const sharesByExp = {};
   sh.forEach(function (r) { (sharesByExp[r.expense_id] = sharesByExp[r.expense_id] || []).push(r.profile_id); });
   let blocked = [];
@@ -1815,6 +1974,10 @@ async function loadLive() {
       return { id: i.id, houseId: i.house_id, profileId: i.invited_profile, name: nameOfId[i.invited_profile] };
     }),
     blocked: blocked,
+    claims: claims.map(function (c) {
+      return { id: c.id, houseId: c.house_id, from: c.from_profile, to: c.to_profile, amount: Number(c.amount),
+               status: c.status, note: c.note || '', createdAt: c.created_at, expenseId: c.expense_id };
+    }),
     messages: msgs.map(function (m) {
       return { id: m.id, houseId: m.house_id, senderId: m.sender_id, body: m.body, createdAt: m.created_at,
                senderName: nameOfId[m.sender_id] || 'عضو' };
@@ -1826,7 +1989,64 @@ async function loadLive() {
   }
   const mine = state.memberships.find(function (x) { return x.profileId === user.id; });
   state.viewHouseId = (mine && mine.houseId) || (state.houses[0] && state.houses[0].id) || null;
+  startRealtime();
   return true;
+}
+
+function pendingClaim(from, to) {
+  return (state.claims || []).find(function (c) {
+    return c.houseId === hid() && c.from === from && c.to === to && c.status === 'pending';
+  }) || null;
+}
+
+function arErr(m) {
+  const s = String(m || '');
+  if (/مفيش عليك|المبلغ أكبر|مستني رد|مش ممكن|الشخص ده|لازم تكون|إنت مش عضو|اتحسم|مش ليك|الطلب مش موجود/.test(s)) return s;
+  if (/duplicate key/i.test(s)) return 'فيه طلب سداد مستني رد بالفعل';
+  if (/permission denied|row-level security|policy/i.test(s)) return 'مش مسموح بالعملية دي';
+  return s;
+}
+
+async function requestSettlement(from, to, amount) {
+  if (!CLAIMS_ON) {
+    return submitExpense({
+      payerId: from, amount: amount, cat: 'تسوية',
+      note: 'تسوية مع ' + nameOf(to), date: today(), shares: [to], kind: 'settlement'
+    });
+  }
+  const res = await sb.rpc('request_payment', { p_house: hid(), p_to: to, p_amount: amount, p_note: '' });
+  if (res.error) { toast(arErr(res.error.message)); render(); return; }
+  await loadLive();
+  render();
+  toast('اتبعت طلب لـ ' + nameOf(to) + ' — الحساب بيتسوّى لما يأكد');
+}
+
+async function decideClaim(id, accept) {
+  const res = await sb.rpc('decide_payment', { p_claim: id, p_accept: !!accept });
+  if (res.error) { toast(arErr(res.error.message)); render(); return; }
+  await loadLive();
+  render();
+  toast(accept ? 'اتأكد الاستلام والحساب اتسوّى' : 'الطلب اترفض — المبلغ لسه عليه');
+}
+
+function claimsCard() {
+  if (!CLAIMS_ON) return '';
+  const list = (state.claims || []).filter(function (c) { return c.houseId === hid() && c.status === 'pending'; });
+  const inList = list.filter(function (c) { return c.to === state.meId; });
+  const outList = list.filter(function (c) { return c.from === state.meId; });
+  if (!inList.length && !outList.length) return '';
+  const rows = inList.map(function (c) {
+    return '<div class="claim in"><span class="avatar">' + nameOf(c.from).charAt(0) + '</span>' +
+      '<span class="name"><b>' + nameOf(c.from) + '</b><span>بيقول إنه دفعلك ' + money(c.amount) + '</span></span>' +
+      '<span class="cact"><button class="btn sm" data-claim="' + c.id + '" data-yes="1">استلمت</button>' +
+      '<button class="btn quiet sm" data-claim="' + c.id + '" data-yes="0">مستلمتش</button></span></div>';
+  }).concat(outList.map(function (c) {
+    return '<div class="claim out"><span class="avatar">' + nameOf(c.to).charAt(0) + '</span>' +
+      '<span class="name"><b>مستني ' + nameOf(c.to) + '</b><span>يبص على سداد ' + money(c.amount) + '</span></span>' +
+      '<span class="chip wait">مستني رد</span></div>';
+  })).join('');
+  const title = inList.length ? 'طلبات سداد مستنية تأكيدك' : 'طلبات سداد بعتتها';
+  return '<div class="card claims"><h2>' + title + '</h2>' + rows + '</div>';
 }
 
 async function submitExpense(o) {
